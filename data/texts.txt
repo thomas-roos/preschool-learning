@@ -1,0 +1,37 @@
+# Spoken texts that belong to no picture: clip|text
+hello|Hallo! Wir sind die Rettungshunde. Welche Mission machen wir heute?
+name-count|Wir zählen.
+name-more|Mehr oder weniger.
+name-pattern|Die Reihe geht weiter.
+name-odd|Was passt nicht?
+name-shadow|Schatten suchen.
+name-rhyme|Wir suchen Reimwörter.
+name-sound|Laute hören.
+name-syllable|Wir klatschen Silben.
+name-trace|Spuren folgen.
+more|Schau genau hin. Auf welchem Bild sind mehr?
+less|Schau genau hin. Auf welchem Bild sind weniger?
+pattern|Wie geht die Reihe weiter? Was kommt auf den leeren Platz?
+odd|Drei Bilder gehören zusammen. Eines passt nicht dazu. Welches ist es?
+shadow|Oh, ein Schatten! Welches Bild gehört dazu?
+trace|Der Hund möchte zu seinem Knochen. Fahre mit der Maus langsam auf der Spur entlang.
+num-1|Die Eins.
+num-2|Die Zwei.
+num-3|Die Drei.
+num-4|Die Vier.
+num-5|Die Fünf.
+num-6|Die Sechs.
+num-7|Die Sieben.
+num-8|Die Acht.
+num-9|Die Neun.
+num-10|Die Zehn.
+right-1|Super!
+right-2|Richtig! Das hast du toll gemacht.
+right-3|Klasse!
+right-4|Genau! Prima.
+right-5|Wuff, wuff! Sehr gut.
+wrong-1|Fast! Versuche es noch einmal.
+wrong-2|Das war es noch nicht. Schau noch einmal genau hin.
+wrong-3|Nicht schlimm. Probiere ein anderes Bild.
+done|Mission geschafft! Du bist ein echter Rettungshund.
+done-all|Mission geschafft! Fünf Knochen! Du hast alles sofort gewusst.

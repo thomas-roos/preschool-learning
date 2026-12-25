@@ -1,0 +1,5 @@
+# To build and try the program, see dev.sh
+FROM registry.fedoraproject.org/fedora:43
+RUN dnf -y install gcc make pkgconf-pkg-config SDL2-devel SDL2_image-devel SDL2_mixer-devel \
+    SDL2_ttf-devel liberation-sans-fonts libasan libubsan pulseaudio-libs libwayland-cursor \
+    libwayland-egl libxkbcommon libdecor && dnf clean all

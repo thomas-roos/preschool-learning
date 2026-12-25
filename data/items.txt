@@ -1,0 +1,65 @@
+# The things in the exercises. One per line, "-" means none:
+#   name | emoji | word with article | syllables | first sound | rhyme | group | plural for counting
+#
+# First sound is what is heard, not the letter: Stern begins with "sch", Vase with "w".
+# After a change: tools/pictures.sh, tools/speech.py, make check
+haus|1f3e0|das Haus|1|h|aus|-|-
+maus|1f401|die Maus|1|m|aus|tier|Mäuse
+hose|1f456|die Hose|2|h|ose|kleidung|-
+dose|1f96b|die Dose|2|d|ose|-|-
+rose|1f339|die Rose|2|r|ose|-|Rosen
+hase|1f407|der Hase|2|h|ase|tier|-
+nase|1f443|die Nase|2|n|ase|-|-
+vase|1f3fa|die Vase|2|w|ase|-|-
+schuh|1f45f|der Schuh|1|sch|uh|kleidung|-
+kuh|1f404|die Kuh|1|k|uh|tier|-
+brot|1f35e|das Brot|1|b|ot|essen|-
+boot|26f5|das Boot|1|b|ot|fahrzeug|Boote
+hahn|1f413|der Hahn|1|h|ahn|tier|-
+zahn|1f9b7|der Zahn|1|z|ahn|-|-
+schluessel|1f511|der Schlüssel|2|sch|üssel|-|Schlüssel
+schuessel|1f963|die Schüssel|2|sch|üssel|-|-
+affe|1f412|der Affe|2|a|affe|tier|-
+giraffe|1f992|die Giraffe|3|g|affe|tier|-
+krone|1f451|die Krone|2|k|one|-|-
+zitrone|1f34b|die Zitrone|3|z|one|essen|Zitronen
+sonne|2600|die Sonne|2|s|onne|-|-
+tonne|1f6e2|die Tonne|2|t|onne|-|-
+katze|1f408|die Katze|2|k|-|tier|-
+hund|1f415|der Hund|1|h|-|tier|-
+fisch|1f41f|der Fisch|1|f|-|tier|Fische
+baum|1f333|der Baum|1|b|-|-|Bäume
+baer|1f43b|der Bär|1|b|-|tier|-
+stern|2b50|der Stern|1|sch|-|-|Sterne
+mond|1f319|der Mond|1|m|-|-|-
+hut|1f3a9|der Hut|1|h|-|kleidung|-
+buch|1f4d6|das Buch|1|b|-|-|-
+ball|26bd|der Ball|1|b|-|-|Bälle
+ei|1f95a|das Ei|1|ei|-|essen|-
+eis|1f366|das Eis|1|ei|-|essen|-
+pilz|1f344|der Pilz|1|p|-|-|Pilze
+apfel|1f34e|der Apfel|2|a|-|essen|Äpfel
+banane|1f34c|die Banane|3|b|-|essen|Bananen
+birne|1f350|die Birne|2|b|-|essen|Birnen
+erdbeere|1f353|die Erdbeere|3|e|-|essen|Erdbeeren
+tomate|1f345|die Tomate|3|t|-|essen|Tomaten
+ampel|1f6a6|die Ampel|2|a|-|-|-
+auto|1f697|das Auto|2|au|-|fahrzeug|Autos
+bus|1f68c|der Bus|1|b|-|fahrzeug|-
+zug|1f682|der Zug|1|z|-|fahrzeug|-
+flugzeug|2708|das Flugzeug|2|f|-|fahrzeug|-
+traktor|1f69c|der Traktor|2|t|-|fahrzeug|-
+rakete|1f680|die Rakete|3|r|-|fahrzeug|-
+elefant|1f418|der Elefant|3|e|-|tier|-
+loewe|1f981|der Löwe|2|l|-|tier|-
+ente|1f986|die Ente|2|e|-|tier|Enten
+igel|1f994|der Igel|2|i|-|tier|-
+frosch|1f438|der Frosch|1|f|-|tier|Frösche
+schwein|1f416|das Schwein|1|sch|-|tier|-
+pinguin|1f427|der Pinguin|3|p|-|tier|-
+krokodil|1f40a|das Krokodil|3|k|-|tier|-
+schmetterling|1f98b|der Schmetterling|3|sch|-|tier|Schmetterlinge
+schnecke|1f40c|die Schnecke|2|sch|-|tier|-
+loeffel|1f944|der Löffel|2|l|-|-|-
+regenbogen|1f308|der Regenbogen|4|r|-|-|-
+socken|1f9e6|die Socken|2|s|-|kleidung|-
