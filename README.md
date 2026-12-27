@@ -1,7 +1,7 @@
 # Vorschule: the rescue dogs
 
-Learning missions for children before school who cannot read yet. A German voice explains
-every task, and everything works with the mouse alone. Made for
+Learning missions for children before school who cannot read yet. A voice explains every
+task in German or English, and everything works with the mouse alone. Made for
 [Kids Linux](https://github.com/thomas-roos/yocto-kids-linux) and old laptops: a small C
 program with SDL2, without internet and without a 3D driver.
 
@@ -16,19 +16,22 @@ All pictures, texts and tasks here are our own or free, nothing is copied from t
 
 | Mission | The child |
 |---|---|
-| Zählen | counts up to 10 things and chooses the number |
-| Mehr oder weniger | compares two amounts |
-| Reihe | continues a pattern: AB, AAB, ABB, ABC |
-| Was passt nicht? | finds the one that does not belong to the group |
-| Schatten | finds the picture for a shadow |
-| Reimwörter | finds the rhyme: Haus, Maus |
-| Laute | finds the word that begins with the same sound |
-| Silben | claps and counts the syllables |
-| Spuren | follows a line with the mouse, a first step to writing |
+| Zählen / Counting | counts up to 10 things and chooses the number |
+| Mehr oder weniger / More or fewer | compares two amounts |
+| Reihe / Pattern | continues a pattern: AB, AAB, ABB, ABC |
+| Was passt nicht? / Odd one out | finds the one that does not belong to the group |
+| Schatten / Shadow | finds the picture for a shadow |
+| Reimwörter / Rhymes | finds the rhyme: Haus, Maus or house, mouse |
+| Laute / Sounds | finds the word that begins with the same sound |
+| Silben / Syllables | claps and counts the syllables |
+| Spuren / Trails | follows a line with the mouse, a first step to writing |
 
 A mission has five tasks, which get harder. A task that is right at the first try earns a bone.
 After a mistake the child tries again, without a bone. The bones are counted in
 `~/.local/share/vorschule/points`.
+
+The flag in the menu changes the language, and the program remembers it. At the first start it
+takes the language of the system (`LANG`), or the one of `vorschule -l de`.
 
 The loudspeaker repeats the task. A mouse pointer that rests on a mission, a number or, where
 the name matters, a picture says its name.
@@ -52,14 +55,16 @@ To install, give `prefix` to both steps, as it is built into the program:
 
 ## Change the content
 
-- `data/items.txt`: the things, with their syllables, first sound and rhyme.
-  `data/texts.txt`: the other spoken texts.
+- `data/de/items.txt`: the things, with their syllables, first sound and rhyme.
+  `data/de/texts.txt`: the other spoken texts. The same in `data/en`: rhymes, sounds and
+  syllables cannot be translated, so each language has its own.
 - `tools/pictures.sh` fetches missing pictures, `tools/art.py` draws the dogs and buttons.
-- `tools/speech.py VOICE.onnx` speaks missing texts with [Piper](https://github.com/OHF-Voice/piper1-gpl).
-  Delete a file in `data/audio` to have it spoken again.
-- **Your own voice**: replace a file in `data/audio` by a recording with the same name.
+- `tools/speech.py LANGUAGE VOICE.onnx` speaks missing texts with [Piper](https://github.com/OHF-Voice/piper1-gpl).
+  Delete a file in `data/de/audio` to have it spoken again.
+- **Your own voice**: replace a file in `data/de/audio` or `data/en/audio` by a recording with the same name.
 
-Single short words sound unclear with this voice, so they are spoken with their article. Listen
+Single short words sound unclear with this voice, so they are spoken with their
+article, in English even as "Look, the bear." Listen
 to every new text: "Klatsche die Silben" sounded like "dieselben".
 
 ## Ideas
@@ -71,9 +76,12 @@ to every new text: "Klatsche die Silben" sounded like "dieselben".
 - Program, dogs, buttons and texts: MIT, see [LICENSE](LICENSE).
 - `data/img`: [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, made smaller.
   Apache 2.0, see [data/img/LICENSE](data/img/LICENSE).
-- `data/audio`: spoken with the Piper voice
+- `data/de/audio`: spoken with the Piper voice
   [de_DE-thorsten-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/de/de_DE/thorsten/medium).
   The recordings behind it ([Thorsten-Voice](https://github.com/thorstenMueller/Thorsten-Voice))
   and its base voice are CC0. Do not use `thorsten-high`: its base voice "lessac" is not free.
+- `data/en/audio`: spoken with the Piper voice
+  [en_GB-cori-high](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/cori/high),
+  trained from scratch on [LibriVox](https://librivox.org) recordings in the public domain.
 
 The dogs are our own characters. This project has no connection to any TV series.

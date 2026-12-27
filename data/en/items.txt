@@ -1,0 +1,66 @@
+# The things in the exercises. One per line, "-" means none:
+#   picture | emoji | word with article | syllables | first sound | rhyme | group | plural for counting
+#
+# The pictures have their German names. First sound is what is heard, not the letter.
+# "key" and "tree" have no rhyme here: "monkey" as a wrong answer sounds almost right.
+# After a change: tools/speech.py, make check
+haus|1f3e0|the house|1|h|ouse|-|-
+maus|1f401|the mouse|1|m|ouse|tier|mice
+hose|1f456|the trousers|2|t|-|kleidung|-
+dose|1f96b|the tin|1|t|-|-|-
+rose|1f339|the rose|1|r|ose|-|roses
+hase|1f407|the rabbit|2|r|-|tier|-
+nase|1f443|the nose|1|n|ose|-|-
+vase|1f3fa|the vase|1|v|-|-|-
+schuh|1f45f|the shoe|1|sh|-|kleidung|-
+kuh|1f404|the cow|1|k|-|tier|-
+brot|1f35e|the bread|1|b|-|essen|-
+boot|26f5|the boat|1|b|-|fahrzeug|boats
+hahn|1f413|the rooster|2|r|-|tier|-
+zahn|1f9b7|the tooth|1|t|-|-|-
+schluessel|1f511|the key|1|k|-|-|keys
+schuessel|1f963|the bowl|1|b|-|-|-
+affe|1f412|the monkey|2|m|-|tier|-
+giraffe|1f992|the giraffe|2|j|-|tier|-
+krone|1f451|the crown|1|k|-|-|-
+zitrone|1f34b|the lemon|2|l|-|essen|lemons
+sonne|2600|the sun|1|s|-|-|-
+tonne|1f6e2|the barrel|2|b|-|-|-
+katze|1f408|the cat|1|k|at|tier|-
+hund|1f415|the dog|1|d|og|tier|-
+fisch|1f41f|the fish|1|f|-|tier|fish
+baum|1f333|the tree|1|t|-|-|trees
+baer|1f43b|the bear|1|b|air|tier|-
+stern|2b50|the star|1|s|ar|-|stars
+mond|1f319|the moon|1|m|oon|-|-
+hut|1f3a9|the hat|1|h|at|kleidung|-
+buch|1f4d6|the book|1|b|-|-|-
+ball|26bd|the ball|1|b|-|-|balls
+ei|1f95a|the egg|1|e|-|essen|-
+eis|1f366|the ice cream|2|i|-|essen|-
+pilz|1f344|the mushroom|2|m|-|-|mushrooms
+apfel|1f34e|the apple|2|a|-|essen|apples
+banane|1f34c|the banana|3|b|-|essen|bananas
+birne|1f350|the pear|1|p|air|essen|pears
+erdbeere|1f353|the strawberry|3|s|-|essen|strawberries
+tomate|1f345|the tomato|3|t|-|essen|tomatoes
+ampel|1f6a6|the traffic light|3|t|-|-|-
+auto|1f697|the car|1|k|ar|fahrzeug|cars
+bus|1f68c|the bus|1|b|-|fahrzeug|-
+zug|1f682|the train|1|t|ain|fahrzeug|-
+flugzeug|2708|the plane|1|p|ain|fahrzeug|-
+traktor|1f69c|the tractor|2|t|-|fahrzeug|-
+rakete|1f680|the rocket|2|r|-|fahrzeug|-
+elefant|1f418|the elephant|3|e|-|tier|-
+loewe|1f981|the lion|2|l|-|tier|-
+ente|1f986|the duck|1|d|-|tier|ducks
+igel|1f994|the hedgehog|2|h|og|tier|-
+frosch|1f438|the frog|1|f|og|tier|frogs
+schwein|1f416|the pig|1|p|-|tier|-
+pinguin|1f427|the penguin|2|p|-|tier|-
+krokodil|1f40a|the crocodile|3|k|-|tier|-
+schmetterling|1f98b|the butterfly|3|b|-|tier|butterflies
+schnecke|1f40c|the snail|1|s|-|tier|-
+loeffel|1f944|the spoon|1|s|oon|-|-
+regenbogen|1f308|the rainbow|2|r|-|-|-
+socken|1f9e6|the socks|1|s|-|kleidung|-

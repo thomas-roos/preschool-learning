@@ -1,10 +1,10 @@
 #!/bin/sh
-# Fetches the pictures of data/items.txt from Noto Emoji. Needs curl and ImageMagick.
+# Fetches the pictures of data/de/items.txt from Noto Emoji. Needs curl and ImageMagick.
 set -e
 cd "$(dirname "$0")/.."
 # shellcheck disable=SC2016 # the inner shell expands it
 {
-    grep -v '^#' data/items.txt | cut -d '|' -f 1,2 | tr '|' ' '
+    grep -v '^#' data/de/items.txt | cut -d '|' -f 1,2 | tr '|' ' '
     # Badges of the missions
     echo "badge-count 1f522
 badge-odd 1f50d

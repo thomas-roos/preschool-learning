@@ -35,3 +35,8 @@ wrong-2|Das war es noch nicht. Schau noch einmal genau hin.
 wrong-3|Nicht schlimm. Probiere ein anderes Bild.
 done|Mission geschafft! Du bist ein echter Rettungshund.
 done-all|Mission geschafft! Fünf Knochen! Du hast alles sofort gewusst.
+# Texts with the word of a thing in place of {}
+syllable-*|Klatsche mit: {}. Wie viele Silben hat das Wort?
+rhyme-*|Welches Wort reimt sich auf {}?
+sound-*|Was fängt genauso an wie {}?
+count-*|Wie viele {} zählst du?

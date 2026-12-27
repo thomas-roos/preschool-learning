@@ -1,0 +1,43 @@
+# Spoken texts that belong to no picture: clip|text
+hello|Hello! We are the rescue dogs. Which mission shall we do today?
+name-count|Let's count.
+name-more|More or fewer.
+name-pattern|What comes next?
+name-odd|Find the odd one out.
+name-shadow|Find the shadow.
+name-rhyme|Let's find rhymes.
+name-sound|Listen to the sounds.
+name-syllable|Clap the words.
+name-trace|Follow the trail.
+more|Look closely. Which picture shows more?
+less|Look closely. Which picture shows fewer?
+pattern|How does the row go on? What belongs in the empty place?
+odd|Three pictures belong together. One does not fit. Which one is it?
+shadow|Oh, a shadow! Which picture does it belong to?
+trace|The dog wants to get to the bone. Move the mouse slowly along the trail.
+num-1|Number one.
+num-2|Number two.
+num-3|Number three.
+num-4|Number four.
+num-5|Number five.
+num-6|Number six.
+num-7|Number seven.
+num-8|Number eight.
+num-9|Number nine.
+num-10|Number ten.
+right-1|Super!
+right-2|Right! You did that very well.
+right-3|Fantastic!
+right-4|Yes! Great.
+right-5|Woof, woof! Very good.
+wrong-1|Almost! Try again.
+wrong-2|Not quite. Have another close look.
+wrong-3|Never mind. Try another picture.
+done|Mission complete! You are a real rescue dog.
+done-all|Mission complete! Five bones! You knew everything straight away.
+# Texts with the word of a thing in place of {}
+word-*|Look, the {}.
+syllable-*|Clap with me: {}. How many claps does the word have?
+rhyme-*|Which word rhymes with {}?
+sound-*|Which word starts with the same sound as {}?
+count-*|How many {} can you count?

@@ -2,8 +2,8 @@
 /*
  * Learning missions for children before school who cannot read yet.
  *
- * Everything is spoken and works with the mouse alone. The things and texts are in
- * DATADIR (items.txt, audio, img, art). It only draws when something changes, so it
+ * Everything is spoken and works with the mouse alone. The pictures are in DATADIR (img,
+ * art), the things and their texts in a folder for each language (de/items.txt, de/audio). It only draws when something changes, so it
  * runs without a 3D driver on an old PC.
  */
 #include <math.h>
@@ -74,6 +74,10 @@ struct task {
 static struct item items[MAX_ITEMS];
 static int nitems;
 
+static const char *const languages[] = {"de", "en"};
+#define LANGUAGES ((int)SDL_arraysize(languages))
+static int language;
+
 static SDL_Renderer *ren;
 static TTF_Font *font;
 static int width, height;
@@ -86,7 +90,7 @@ static bool bones[TASKS];	/* right at the first try */
 static bool solved, mistake;
 static bool used[MAX_ITEMS];	/* targets of this mission */
 static int points;
-static char points_file[512];
+static char *own_dir;		/* for the points and the language */
 static Uint32 now, solved_at, scene_at;
 static int mouse_x, mouse_y;
 static bool dirty = true, quit;
@@ -108,12 +112,13 @@ static int read_items(void)
 	int nr = 0, errors = 0;
 	FILE *f;
 
-	snprintf(path, sizeof(path), "%s/items.txt", datadir);
+	snprintf(path, sizeof(path), "%s/%s/items.txt", datadir, languages[language]);
 	f = fopen(path, "r");
 	if (!f) {
 		perror(path);
 		return 1;
 	}
+	nitems = 0;
 	while (fgets(line, sizeof(line), f)) {
 		struct item *it = &items[nitems];
 		char plural[32];
@@ -136,42 +141,63 @@ static int read_items(void)
 	return errors;
 }
 
-static void load_points(void)
+static bool find_language(const char *name)
 {
-	char *dir = SDL_GetPrefPath("", "vorschule");
+	for (int i = 0; i < LANGUAGES; i++) {
+		if (!strncmp(name, languages[i], 2)) {
+			language = i;
+			return true;
+		}
+	}
+	return false;
+}
+
+/* One word from a file of our own */
+static bool load(const char *name, char word[16])
+{
+	char path[512];
+	bool ok;
 	FILE *f;
 
-	if (!dir)
-		return;
-	snprintf(points_file, sizeof(points_file), "%spoints", dir);
-	SDL_free(dir);
-	f = fopen(points_file, "r");
+	if (!own_dir)
+		return false;
+	snprintf(path, sizeof(path), "%s%s", own_dir, name);
+	f = fopen(path, "r");
 	if (!f)
-		return;
-	if (fscanf(f, "%d", &points) != 1 || points < 0)
-		points = 0;
+		return false;
+	ok = fscanf(f, "%15s", word) == 1;
 	fclose(f);
+	return ok;
 }
 
 /* The USB stick can be pulled out at any time: never leave half a file */
-static void save_points(void)
+static void save(const char *name, const char *word)
 {
-	char tmp[520];
+	char path[512], tmp[520];
 	FILE *f;
 	bool ok;
 
-	if (!points_file[0])
+	if (!own_dir)
 		return;
-	snprintf(tmp, sizeof(tmp), "%s.new", points_file);
+	snprintf(path, sizeof(path), "%s%s", own_dir, name);
+	snprintf(tmp, sizeof(tmp), "%s.new", path);
 	f = fopen(tmp, "w");
 	if (!f) {
 		perror(tmp);
 		return;
 	}
-	ok = fprintf(f, "%d\n", points) > 0 && fflush(f) == 0 && fsync(fileno(f)) == 0;
+	ok = fprintf(f, "%s\n", word) > 0 && fflush(f) == 0 && fsync(fileno(f)) == 0;
 	ok = fclose(f) == 0 && ok;
-	if (!ok || rename(tmp, points_file) != 0)
-		perror(points_file);
+	if (!ok || rename(tmp, path) != 0)
+		perror(path);
+}
+
+static void save_points(void)
+{
+	char word[16];
+
+	snprintf(word, sizeof(word), "%d", points);
+	save("points", word);
 }
 
 /* ---- sound ---- */
@@ -181,7 +207,7 @@ static Mix_Chunk *load_clip(const char *name)
 	char path[512];
 	Mix_Chunk *c;
 
-	snprintf(path, sizeof(path), "%s/audio/%s.ogg", datadir, name);
+	snprintf(path, sizeof(path), "%s/%s.ogg", datadir, name);
 	c = Mix_LoadWAV(path);
 	if (!c)
 		fprintf(stderr, "%s: %s\n", path, Mix_GetError());
@@ -235,8 +261,11 @@ static void run_speech(void)
 	if (!nspeech)
 		return;
 	if (audio) {
+		char name[80];
+
+		snprintf(name, sizeof(name), "%s/audio/%s", languages[language], speech[0].clip);
 		Mix_FreeChunk(speech_chunk);
-		speech_chunk = load_clip(speech[0].clip);
+		speech_chunk = load_clip(name);
 		if (speech_chunk && Mix_PlayChannel(0, speech_chunk, 0) < 0) {
 			Mix_FreeChunk(speech_chunk);
 			speech_chunk = NULL;
@@ -510,7 +539,7 @@ static void start_mission(enum kind kind)
 static void solve(void)
 {
 	be_quiet();
-	effect("fx-right");
+	effect("fx/right");
 	solved = true;
 	solved_at = now;
 	bones[task_nr] = !mistake;
@@ -536,7 +565,7 @@ static void choose(int c)
 		return;
 	}
 	be_quiet();
-	effect("fx-wrong");
+	effect("fx/wrong");
 	task.card[c].wrong = true;
 	mistake = true;
 	say("wrong-%d", 1 + below(3));
@@ -551,7 +580,7 @@ static void next_task(void)
 		return;
 	}
 	go(DONE);
-	effect("fx-done");
+	effect("fx/done");
 	for (int i = 0; i < TASKS; i++)
 		all += bones[i];
 	say(all == TASKS ? "done-all" : "done");
@@ -572,6 +601,12 @@ static SDL_Rect left_button(void)
 static SDL_Rect right_button(void)
 {
 	return (SDL_Rect){width - unit(14), unit(2), unit(12), unit(12)};
+}
+
+/* The flag of the other language */
+static SDL_Rect flag_button(void)
+{
+	return (SDL_Rect){width - unit(28), unit(2), unit(12), unit(12)};
 }
 
 static SDL_Rect tile(int k)
@@ -857,6 +892,11 @@ static void draw_dog(enum kind kind, SDL_Rect in)
 	draw(name, in);
 }
 
+static int other_language(void)
+{
+	return (language + 1) % LANGUAGES;
+}
+
 static void draw_menu(void)
 {
 	static const SDL_Color tint[KINDS] = {
@@ -864,10 +904,13 @@ static void draw_menu(void)
 		{215, 230, 251, 255}, {208, 241, 238, 255}, {252, 222, 237, 255},
 		{253, 226, 211, 255}, {214, 240, 220, 255}, {207, 237, 247, 255},
 	};
+	char flag[64];
 	SDL_Rect r;
 
 	draw("art/quit.svg", left_button());
 	draw("art/speaker.svg", right_button());
+	snprintf(flag, sizeof(flag), "art/flag-%s.svg", languages[other_language()]);
+	draw(flag, flag_button());
 	r = (SDL_Rect){width / 2 - unit(16), unit(2), unit(12), unit(12)};
 	draw("art/bone.svg", r);
 	r.x += r.w + unit(1);
@@ -1027,6 +1070,14 @@ static void clicked(void)
 		}
 		return;
 	}
+	if (scene == MENU && inside(flag_button())) {
+		language = other_language();
+		if (read_items() != 0)
+			exit(1);
+		save("language", languages[language]);
+		show_menu();
+		return;
+	}
 	h = under_mouse();
 	if (h < 0)
 		return;
@@ -1064,10 +1115,18 @@ static void check_file(const char *format, const char *name)
 	}
 }
 
+static void check_clip(const char *format, const char *name)
+{
+	char all[80];
+
+	snprintf(all, sizeof(all), "%s/audio/%s.ogg", languages[language], format);
+	check_file(all, name);
+}
+
 static void check_speech(void)
 {
 	for (int i = 0; i < nspeech; i++)
-		check_file("audio/%s.ogg", speech[i].clip);
+		check_clip("%s", speech[i].clip);
 	CHECK(nspeech < MAX_SPEECH);
 }
 
@@ -1200,20 +1259,23 @@ static void play_mission(enum kind kind, bool with_mistake, const char *shots)
 
 static int self_test(const char *shots)
 {
-	static const char *const fixed[] = {"fx-right", "fx-wrong", "fx-done", "hello", "done", "done-all"};
-	static const char *const art[] = {"background", "bone", "bone-empty", "home", "quit", "speaker"};
+	static const char *const fixed[] = {"hello", "done", "done-all"};
+	static const char *const art[] = {"background", "bone", "bone-empty", "home", "quit", "speaker", "flag-de", "flag-en"};
+	static const char *const effects[] = {"right", "wrong", "done"};
 
 	for (size_t i = 0; i < SDL_arraysize(fixed); i++)
-		check_file("audio/%s.ogg", fixed[i]);
+		check_clip("%s", fixed[i]);
+	for (size_t i = 0; i < SDL_arraysize(effects); i++)
+		check_file("fx/%s.ogg", effects[i]);
 	for (size_t i = 0; i < SDL_arraysize(art); i++)
 		check_file("art/%s.svg", art[i]);
 	for (int i = 0; i < nitems; i++) {
 		check_file("img/%s.png", items[i].name);
-		check_file("audio/word-%s.ogg", items[i].name);
+		check_clip("word-%s", items[i].name);
 	}
 	for (int k = 0; k < KINDS; k++) {
 		check_file("art/dog-%s.svg", kind_name[k]);
-		check_file("audio/name-%s.ogg", kind_name[k]);
+		check_clip("name-%s", kind_name[k]);
 		for (int i = 0; i < 2000; i++) {
 			if (i % TASKS == 0)
 				memset(used, 0, sizeof(used));
@@ -1237,14 +1299,15 @@ static int self_test(const char *shots)
 		play_mission(k, false, shots);
 		play_mission(k, true, NULL);
 	}
-	printf("%d things, %d missions: OK\n", nitems, KINDS);
+	printf("%s: %d things, %d missions: OK\n", languages[language], nitems, KINDS);
 	return 0;
 }
 
 static void usage(void)
 {
-	puts("vorschule [-w] [-d DATA] [-t [PICTURES]]\n"
+	puts("vorschule [-w] [-l LANGUAGE] [-d DATA] [-t [PICTURES]]\n"
 	     "  -w  in a window\n"
+	     "  -l  de or en, until the flag in the menu is clicked. Normally from LANG\n"
 	     "  -d  folder with the content, normally " DATADIR "\n"
 	     "  -t  test everything without a screen, and save pictures of it in a folder");
 }
@@ -1255,12 +1318,24 @@ int main(int argc, char **argv)
 	SDL_Surface *surface = NULL;
 	bool test = false, windowed = false;
 	const char *shots = NULL, *size = getenv("VORSCHULE_SIZE");
+	const char *lang = getenv("LC_ALL");
+	char word[16];
+
+	if (!lang || !*lang)
+		lang = getenv("LANG");
+	if (!lang || !find_language(lang))
+		find_language("en");
 
 	for (int i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "-w")) {
 			windowed = true;
 		} else if (!strcmp(argv[i], "-d") && i + 1 < argc) {
 			datadir = argv[++i];
+		} else if (!strcmp(argv[i], "-l") && i + 1 < argc) {
+			if (!find_language(argv[++i])) {
+				usage();
+				return 2;
+			}
 		} else if (!strcmp(argv[i], "-t")) {
 			test = true;
 			if (i + 1 < argc)
@@ -1269,6 +1344,13 @@ int main(int argc, char **argv)
 			usage();
 			return strcmp(argv[i], "-h") ? 2 : 0;
 		}
+	}
+	if (!test) {
+		own_dir = SDL_GetPrefPath("", "vorschule");
+		if (load("points", word))
+			points = SDL_max(0, atoi(word));
+		if (load("language", word))
+			find_language(word);
 	}
 	if (read_items() != 0)
 		return 1;
@@ -1302,10 +1384,19 @@ int main(int argc, char **argv)
 		fprintf(stderr, "%s\n", SDL_GetError());
 		return 1;
 	}
-	if (test)
-		return self_test(shots);
+	if (test) {
+		for (int i = 0; i < LANGUAGES; i++) {
+			int before = language;
 
-	load_points();
+			if (self_test(shots) != 0)
+				return 1;
+			/* The menu is on the screen: the flag goes on to the next language */
+			click_at(flag_button());
+			CHECK(scene == MENU && language == (before + 1) % LANGUAGES && nitems > 0);
+		}
+		return 0;
+	}
+
 	/* Without a sound card it still works, just silent */
 	audio = SDL_InitSubSystem(SDL_INIT_AUDIO) == 0 && Mix_OpenAudio(44100, AUDIO_S16SYS, 2, 2048) == 0;
 	if (!audio)

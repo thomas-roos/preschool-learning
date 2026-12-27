@@ -87,6 +87,17 @@ save("speaker", BUTTON.format("#2f7de1") + '''
 <path d="M60 104 L92 104 L132 68 L132 188 L92 152 L60 152 Z" fill="#ffffff"/>
 <path d="M154 100 C168 116 168 140 154 156 M176 80 C202 108 202 148 176 176" fill="none" stroke="#ffffff" stroke-width="14" stroke-linecap="round"/>''')
 
+FRAME = '<path d="M14 54 L242 54 L242 202 L14 202 Z" fill="none" stroke="#ffffff" stroke-width="14" stroke-linejoin="round"/>'
+save("flag-de", '''
+<path d="M14 54 L242 54 L242 104 L14 104 Z" fill="#2b2b2b"/><path d="M14 103 L242 103 L242 153 L14 153 Z" fill="#dd2b1c"/>
+<path d="M14 152 L242 152 L242 202 L14 202 Z" fill="#ffce1f"/>''' + FRAME)
+save("flag-en", '''
+<path d="M14 54 L242 54 L242 202 L14 202 Z" fill="#1f3f8f"/>
+<path d="M14 54 L242 202 M242 54 L14 202" fill="none" stroke="#ffffff" stroke-width="28"/>
+<path d="M14 54 L242 202 M242 54 L14 202" fill="none" stroke="#d8263b" stroke-width="10"/>
+<path d="M128 54 L128 202 M14 128 L242 128" fill="none" stroke="#ffffff" stroke-width="46"/>
+<path d="M128 54 L128 202 M14 128 L242 128" fill="none" stroke="#d8263b" stroke-width="26"/>''' + FRAME)
+
 save("badge-more", '''
 <circle cx="70" cy="128" r="30" fill="#e8452c"/>
 <circle cx="150" cy="86" r="30" fill="#2f7de1"/><circle cx="212" cy="86" r="30" fill="#2f7de1"/>

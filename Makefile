@@ -21,10 +21,13 @@ check: vorschule
 
 install: vorschule
 	install -Dm 0755 vorschule $(DESTDIR)$(bindir)/vorschule
-	install -Dm 0644 data/items.txt $(DESTDIR)$(datadir)/vorschule/items.txt
-	install -d $(DESTDIR)$(datadir)/vorschule/art $(DESTDIR)$(datadir)/vorschule/audio $(DESTDIR)$(datadir)/vorschule/img
+	for d in art fx img de/audio en/audio; do install -d $(DESTDIR)$(datadir)/vorschule/$$d || exit 1; done
 	install -m 0644 data/art/*.svg $(DESTDIR)$(datadir)/vorschule/art/
-	install -m 0644 data/audio/*.ogg $(DESTDIR)$(datadir)/vorschule/audio/
+	install -m 0644 data/fx/*.ogg $(DESTDIR)$(datadir)/vorschule/fx/
+	for l in de en; do \
+		install -m 0644 data/$$l/items.txt $(DESTDIR)$(datadir)/vorschule/$$l/ && \
+		install -m 0644 data/$$l/audio/*.ogg $(DESTDIR)$(datadir)/vorschule/$$l/audio/ || exit 1; \
+	done
 	install -m 0644 data/img/*.png $(DESTDIR)$(datadir)/vorschule/img/
 
 clean:
