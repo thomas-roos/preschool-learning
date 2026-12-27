@@ -11,7 +11,8 @@ badge-odd 1f50d
 badge-rhyme 1f3b5
 badge-sound 1f442
 badge-syllable 1f44f
-badge-trace 270f"
+badge-trace 270f
+badge-paint 1f3a8"
 } | xargs -P 8 -L 1 sh -ec '
     [ ! -e "data/img/$0.png" ] || exit 0
     tag=v2026-09-24-unicode18_0

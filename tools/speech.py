@@ -71,6 +71,7 @@ def main():
         encode(pcm, OUT / f"{name}.ogg", "loudnorm=I=-17:TP=-2,apad=pad_dur=0.1")
     for name, notes, length in (("right", [(0, 784), (0.1, 1047), (0.2, 1319)], 0.9),
                                 ("wrong", [(0, 262), (0.15, 220)], 0.6),
+                                ("pop", [(0, 880)], 0.25),
                                 ("done", [(0, 523), (0.15, 659), (0.3, 784), (0.45, 1047), (0.6, 1319)], 1.6)):
         if not (FX / f"{name}.ogg").exists():
             encode(tones(notes, length), FX / f"{name}.ogg", "anull")

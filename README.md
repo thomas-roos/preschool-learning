@@ -7,7 +7,8 @@ program with SDL2, without internet and without a 3D driver.
 
 | | |
 |---|---|
-| ![The menu: nine dogs with their missions](docs/menu.png) | ![What rhymes with Brot?](docs/rhyme.png) |
+| ![The menu: twelve dogs with their missions](docs/menu.png) | ![What rhymes with Brot?](docs/rhyme.png) |
+| ![Join the dots](docs/dots.png) | ![Paint by numbers](docs/paint.png) |
 
 ## Missions
 
@@ -16,7 +17,10 @@ All pictures, texts and tasks here are our own or free, nothing is copied from t
 
 | Mission | The child |
 |---|---|
-| Zählen / Counting | counts up to 10 things and chooses the number |
+| Zählen / Counting | counts up to 20 things and chooses the number |
+| Nach Größe ordnen / Order by size | clicks the pictures from small to big, or from big to small |
+| Zahlen verbinden / Join the dots | joins up to 20 dots, then the picture appears |
+| Malen nach Zahlen / Paint by numbers | chooses a colour and fills the fields with its number |
 | Mehr oder weniger / More or fewer | compares two amounts |
 | Reihe / Pattern | continues a pattern: AB, AAB, ABB, ABC |
 | Was passt nicht? / Odd one out | finds the one that does not belong to the group |
@@ -26,9 +30,13 @@ All pictures, texts and tasks here are our own or free, nothing is copied from t
 | Silben / Syllables | claps and counts the syllables |
 | Spuren / Trails | follows a line with the mouse, a first step to writing |
 
-A mission has five tasks, which get harder. A task that is right at the first try earns a bone.
-After a mistake the child tries again, without a bone. The bones are counted in
+A mission has five tasks, or three pictures to join or to paint. A task that is right at the
+first try earns a bone. After a mistake the child tries again, without a bone. The bones are counted in
 `~/.local/share/preschool/points`.
+
+Each mission has five levels, the stars in the menu show them. The level follows the child: with
+at most one mistake the next mission is harder, with almost only mistakes it is easier. A click
+on the stars sets the level by hand.
 
 The flag in the menu changes the language, and the program remembers it. At the first start it
 takes the language of the system (`LANG`), or the one of `preschool -l de`.
@@ -58,6 +66,8 @@ To install, give `prefix` to both steps, as it is built into the program:
 - `data/de/items.txt`: the things, with their syllables, first sound and rhyme.
   `data/de/texts.txt`: the other spoken texts. The same in `data/en`: rhymes, sounds and
   syllables cannot be translated, so each language has its own.
+- `tools/puzzles.py` makes the pictures to join and to paint from the other pictures, sorted by
+  level: `data/dots.txt`, `data/paint.txt` and `data/paint`.
 - `tools/pictures.sh` fetches missing pictures, `tools/art.py` draws the dogs and buttons.
 - `tools/speech.py LANGUAGE VOICE.onnx` speaks missing texts with [Piper](https://github.com/OHF-Voice/piper1-gpl).
   Delete a file in `data/de/audio` to have it spoken again.
@@ -69,12 +79,19 @@ to every new text: "Klatsche die Silben" sounded like "dieselben".
 
 ## Ideas
 
-- Videos as a reward for bones, or as a tenth tile in the menu.
+- Videos as a reward for bones, or as a tile of their own in the menu.
+- More missions:
+  - Dice pictures: see at once how many, without counting
+  - Take a number apart: 5 is 3 and 2
+  - Memory: find the pairs
+  - Hear the single sounds of a word and put them together
+  - Left and right, above and below
+  - A maze
 
 ## License
 
 - Program, dogs, buttons and texts: MIT, see [LICENSE](LICENSE).
-- `data/img`: [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, made smaller.
+- `data/img`, `data/paint`, `data/dots.txt`: [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, made smaller.
   Apache 2.0, see [data/img/LICENSE](data/img/LICENSE).
 - `data/de/audio`: spoken with the Piper voice
   [de_DE-thorsten-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/de/de_DE/thorsten/medium).

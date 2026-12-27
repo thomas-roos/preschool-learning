@@ -8,11 +8,14 @@ name-shadow|Find the shadow.
 name-rhyme|Let's find rhymes.
 name-sound|Listen to the sounds.
 name-syllable|Clap the words.
+name-order|Put them in order.
+name-dots|Join the dots.
+name-paint|Paint by numbers.
 name-trace|Follow the trail.
 more|Look closely. Which picture shows more?
 less|Look closely. Which picture shows fewer?
 pattern|How does the row go on? What belongs in the empty place?
-odd|Three pictures belong together. One does not fit. Which one is it?
+odd|One picture does not fit with the others. Which one is it?
 shadow|Oh, a shadow! Which picture does it belong to?
 trace|The dog wants to get to the bone. Move the mouse slowly along the trail.
 num-1|Number one.
@@ -25,6 +28,26 @@ num-7|Number seven.
 num-8|Number eight.
 num-9|Number nine.
 num-10|Number ten.
+num-11|Number eleven.
+num-12|Number twelve.
+num-13|Number thirteen.
+num-14|Number fourteen.
+num-15|Number fifteen.
+num-16|Number sixteen.
+num-17|Number seventeen.
+num-18|Number eighteen.
+num-19|Number nineteen.
+num-20|Number twenty.
+level-1|Level one.
+level-2|Level two.
+level-3|Level three.
+level-4|Level four.
+level-5|Level five.
+level-up|Great! Next time it gets a little harder.
+order|Put the pictures in order. Click on the smallest one first, then always on the next bigger one.
+order-down|Put the pictures in order. Click on the biggest one first, then always on the next smaller one.
+dots|Join the dots. Click on number one, then on number two, and so on.
+paint|Paint the picture. Click on a colour, and then on the fields with its number.
 right-1|Super!
 right-2|Right! You did that very well.
 right-3|Fantastic!
@@ -34,7 +57,7 @@ wrong-1|Almost! Try again.
 wrong-2|Not quite. Have another close look.
 wrong-3|Never mind. Try another picture.
 done|Mission complete! You are a real rescue dog.
-done-all|Mission complete! Five bones! You knew everything straight away.
+done-all|Mission complete! All the bones! You knew everything straight away.
 # Texts with the word of a thing in place of {}
 word-*|Look, the {}.
 syllable-*|Clap with me: {}. How many claps does the word have?

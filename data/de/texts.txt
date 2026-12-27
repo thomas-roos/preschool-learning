@@ -8,11 +8,14 @@ name-shadow|Schatten suchen.
 name-rhyme|Wir suchen Reimwörter.
 name-sound|Laute hören.
 name-syllable|Wir klatschen Silben.
+name-order|Nach Größe ordnen.
+name-dots|Zahlen verbinden.
+name-paint|Malen nach Zahlen.
 name-trace|Spuren folgen.
 more|Schau genau hin. Auf welchem Bild sind mehr?
 less|Schau genau hin. Auf welchem Bild sind weniger?
 pattern|Wie geht die Reihe weiter? Was kommt auf den leeren Platz?
-odd|Drei Bilder gehören zusammen. Eines passt nicht dazu. Welches ist es?
+odd|Ein Bild passt nicht zu den anderen. Welches ist es?
 shadow|Oh, ein Schatten! Welches Bild gehört dazu?
 trace|Der Hund möchte zu seinem Knochen. Fahre mit der Maus langsam auf der Spur entlang.
 num-1|Die Eins.
@@ -25,6 +28,26 @@ num-7|Die Sieben.
 num-8|Die Acht.
 num-9|Die Neun.
 num-10|Die Zehn.
+num-11|Die Elf.
+num-12|Die Zwölf.
+num-13|Die Dreizehn.
+num-14|Die Vierzehn.
+num-15|Die Fünfzehn.
+num-16|Die Sechzehn.
+num-17|Die Siebzehn.
+num-18|Die Achtzehn.
+num-19|Die Neunzehn.
+num-20|Die Zwanzig.
+level-1|Stufe eins.
+level-2|Stufe zwei.
+level-3|Stufe drei.
+level-4|Stufe vier.
+level-5|Stufe fünf.
+level-up|Toll! Beim nächsten Mal wird es ein bisschen schwerer.
+order|Ordne die Bilder. Klicke zuerst auf das kleinste, dann immer auf das nächstgrößere.
+order-down|Ordne die Bilder. Klicke zuerst auf das größte, dann immer auf das nächstkleinere.
+dots|Verbinde die Punkte. Klicke auf die Eins, dann auf die Zwei, und immer so weiter.
+paint|Male das Bild aus. Klicke auf eine Farbe, und dann auf die Felder mit ihrer Zahl.
 right-1|Super!
 right-2|Richtig! Das hast du toll gemacht.
 right-3|Klasse!
@@ -34,7 +57,7 @@ wrong-1|Fast! Versuche es noch einmal.
 wrong-2|Das war es noch nicht. Schau noch einmal genau hin.
 wrong-3|Nicht schlimm. Probiere ein anderes Bild.
 done|Mission geschafft! Du bist ein echter Rettungshund.
-done-all|Mission geschafft! Fünf Knochen! Du hast alles sofort gewusst.
+done-all|Mission geschafft! Alle Knochen! Du hast alles sofort gewusst.
 # Texts with the word of a thing in place of {}
 syllable-*|Klatsche mit: {}. Wie viele Silben hat das Wort?
 rhyme-*|Welches Wort reimt sich auf {}?

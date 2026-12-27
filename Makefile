@@ -21,8 +21,10 @@ check: preschool
 
 install: preschool
 	install -Dm 0755 preschool $(DESTDIR)$(bindir)/preschool
-	for d in art fx img de/audio en/audio; do install -d $(DESTDIR)$(datadir)/preschool/$$d || exit 1; done
+	for d in art fx img paint de/audio en/audio; do install -d $(DESTDIR)$(datadir)/preschool/$$d || exit 1; done
 	install -m 0644 data/art/*.svg $(DESTDIR)$(datadir)/preschool/art/
+	install -m 0644 data/dots.txt data/paint.txt $(DESTDIR)$(datadir)/preschool/
+	install -m 0644 data/paint/*.png $(DESTDIR)$(datadir)/preschool/paint/
 	install -m 0644 data/fx/*.ogg $(DESTDIR)$(datadir)/preschool/fx/
 	for l in de en; do \
 		install -m 0644 data/$$l/items.txt $(DESTDIR)$(datadir)/preschool/$$l/ && \

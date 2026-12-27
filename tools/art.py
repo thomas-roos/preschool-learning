@@ -73,6 +73,9 @@ dog("dog-rhyme", "#f3d9a4", "#d9ab5c", "#ffffff", HANGING, beanie("#ef5da8"), "#
 dog("dog-sound", "#e6a157", "#ffffff", "#ffffff", ROUND, goggles("#f26b21"), "#f26b21")
 dog("dog-syllable", "#d8c0a8", "#a07c5c", "#ffffff", ROUND, cap("#36a852"), "#36a852", "#a07c5c")
 dog("dog-trace", "#f6efe6", "#c98b4b", "#ffffff", POINTED, helmet("#11a4d4"), "#11a4d4", "#c98b4b")
+dog("dog-order", "#b9835a", "#7a4f30", "#fbe6cf", ROUND, beanie("#e0a100"), "#e0a100")
+dog("dog-dots", "#ececf2", "#8d93a5", "#ffffff", HANGING, cap("#d8263b"), "#d8263b", "#8d93a5")
+dog("dog-paint", "#e9c46a", "#b9832f", "#fff6df", POINTED, beanie("#2aa198"), "#2aa198")
 
 bone = ("M84 104 C40 104 40 52 76 56 C80 20 128 34 112 72 L184 144 C222 128 236 176 200 180 C204 216 152 216 152 172 L84 104 Z")
 save("bone", f'<path d="{bone}" fill="#fff6df" {LINE}/>')
@@ -102,6 +105,17 @@ save("badge-more", '''
 <circle cx="70" cy="128" r="30" fill="#e8452c"/>
 <circle cx="150" cy="86" r="30" fill="#2f7de1"/><circle cx="212" cy="86" r="30" fill="#2f7de1"/>
 <circle cx="150" cy="170" r="30" fill="#2f7de1"/><circle cx="212" cy="170" r="30" fill="#2f7de1"/>''')
+save("badge-order", '''
+<circle cx="36" cy="172" r="20" fill="#36a852"/><circle cx="98" cy="154" r="36" fill="#36a852"/>
+<circle cx="194" cy="134" r="56" fill="#36a852"/>''')
+save("badge-dots", '''
+<path d="M44 196 L84 76 L172 52 L214 150" fill="none" stroke="#2f7de1" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M214 150 L44 196" fill="none" stroke="#b9c6d8" stroke-width="8"/>
+<circle cx="44" cy="196" r="20" fill="#e8452c"/><circle cx="84" cy="76" r="20" fill="#e8452c"/>
+<circle cx="172" cy="52" r="20" fill="#e8452c"/><circle cx="214" cy="150" r="20" fill="#e8452c"/>''')
+STAR = '<path d="M128 22 L160 92 L236 100 L180 152 L196 228 L128 190 L60 228 L76 152 L20 100 L96 92 Z" fill="{}" stroke="{}" stroke-width="12" stroke-linejoin="round"/>'
+save("star", STAR.format("#ffc21a", "#d98a00"))
+save("star-empty", STAR.format("#ffffff", "#b9c0cc"))
 save("badge-pattern", '''
 <circle cx="44" cy="128" r="28" fill="#e8452c"/><path d="M76 102 L128 102 L128 154 L76 154 Z" fill="#2f7de1"/>
 <circle cx="164" cy="128" r="28" fill="#e8452c"/><path d="M198 102 L250 102 L250 154 L198 154 Z" fill="#cfd8e6"/>''')
