@@ -1,4 +1,4 @@
-# Vorschule: the rescue dogs
+# Preschool: the rescue dogs
 
 Learning missions for children before school who cannot read yet. A voice explains every
 task in German or English, and everything works with the mouse alone. Made for
@@ -28,10 +28,10 @@ All pictures, texts and tasks here are our own or free, nothing is copied from t
 
 A mission has five tasks, which get harder. A task that is right at the first try earns a bone.
 After a mistake the child tries again, without a bone. The bones are counted in
-`~/.local/share/vorschule/points`.
+`~/.local/share/preschool/points`.
 
 The flag in the menu changes the language, and the program remembers it. At the first start it
-takes the language of the system (`LANG`), or the one of `vorschule -l de`.
+takes the language of the system (`LANG`), or the one of `preschool -l de`.
 
 The loudspeaker repeats the task. A mouse pointer that rests on a mission, a number or, where
 the name matters, a picture says its name.
@@ -45,7 +45,7 @@ the name matters, a picture says its name.
 With the development files of SDL2, SDL2_image, SDL2_mixer and SDL2_ttf on the PC: `make run`,
 `make check`. A change of the content needs no new build.
 
-`vorschule -t FOLDER` saves a picture of each mission. `VORSCHULE_SIZE=1366x768` sets the size
+`preschool -t FOLDER` saves a picture of each mission. `PRESCHOOL_SIZE=1366x768` sets the size
 of the window and of the test.
 
 To install, give `prefix` to both steps, as it is built into the program:

@@ -5,7 +5,7 @@
 # With the SDL2 development files on the PC, "make run" does the same without a container.
 set -e
 cd "$(dirname "$0")/.."
-image=localhost/vorschule-build
+image=localhost/preschool-build
 podman build -q -t "$image" tools > /dev/null
 mkdir -p .home  # the bones of the test runs
 

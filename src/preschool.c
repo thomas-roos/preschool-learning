@@ -21,7 +21,7 @@
 #include "SDL_ttf.h"
 
 #ifndef DATADIR
-#define DATADIR "/usr/share/vorschule"
+#define DATADIR "/usr/share/preschool"
 #endif
 #ifndef FONT
 #define FONT "/usr/share/fonts/ttf/LiberationSans-Bold.ttf"
@@ -1305,7 +1305,7 @@ static int self_test(const char *shots)
 
 static void usage(void)
 {
-	puts("vorschule [-w] [-l LANGUAGE] [-d DATA] [-t [PICTURES]]\n"
+	puts("preschool [-w] [-l LANGUAGE] [-d DATA] [-t [PICTURES]]\n"
 	     "  -w  in a window\n"
 	     "  -l  de or en, until the flag in the menu is clicked. Normally from LANG\n"
 	     "  -d  folder with the content, normally " DATADIR "\n"
@@ -1317,7 +1317,7 @@ int main(int argc, char **argv)
 	SDL_Window *window = NULL;
 	SDL_Surface *surface = NULL;
 	bool test = false, windowed = false;
-	const char *shots = NULL, *size = getenv("VORSCHULE_SIZE");
+	const char *shots = NULL, *size = getenv("PRESCHOOL_SIZE");
 	const char *lang = getenv("LC_ALL");
 	char word[16];
 
@@ -1346,7 +1346,7 @@ int main(int argc, char **argv)
 		}
 	}
 	if (!test) {
-		own_dir = SDL_GetPrefPath("", "vorschule");
+		own_dir = SDL_GetPrefPath("", "preschool");
 		if (load("points", word))
 			points = SDL_max(0, atoi(word));
 		if (load("language", word))
@@ -1357,7 +1357,7 @@ int main(int argc, char **argv)
 	width = 1024;
 	height = 768;
 	if (size && (sscanf(size, "%dx%d", &width, &height) != 2 || width < 320 || height < 240)) {
-		fprintf(stderr, "VORSCHULE_SIZE is not a size like 1024x768\n");
+		fprintf(stderr, "PRESCHOOL_SIZE is not a size like 1024x768\n");
 		return 1;
 	}
 	srand(test ? 1 : time(NULL));
@@ -1376,7 +1376,7 @@ int main(int argc, char **argv)
 		surface = SDL_CreateRGBSurfaceWithFormat(0, width, height, 32, SDL_PIXELFORMAT_ARGB8888);
 		ren = SDL_CreateSoftwareRenderer(surface);
 	} else {
-		window = SDL_CreateWindow("vorschule", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height,
+		window = SDL_CreateWindow("preschool", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, width, height,
 					  windowed ? SDL_WINDOW_RESIZABLE : SDL_WINDOW_FULLSCREEN_DESKTOP);
 		ren = window ? SDL_CreateRenderer(window, -1, 0) : NULL;
 	}

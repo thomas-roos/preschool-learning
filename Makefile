@@ -7,36 +7,36 @@ FONT ?= /usr/share/fonts/liberation-sans-fonts/LiberationSans-Bold.ttf
 CFLAGS ?= -O2 -g
 PKGS = sdl2 SDL2_image SDL2_mixer SDL2_ttf
 
-vorschule: src/vorschule.c Makefile
+preschool: src/preschool.c Makefile
 	$(CC) -std=gnu11 -Wall -Wextra $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $< \
-		-DDATADIR='"$(datadir)/vorschule"' -DFONT='"$(FONT)"' \
+		-DDATADIR='"$(datadir)/preschool"' -DFONT='"$(FONT)"' \
 		$$($(PKG_CONFIG) --cflags --libs $(PKGS)) -lm
 
 # In a window, with the content of this folder
-run: vorschule
-	./vorschule -d data -w
+run: preschool
+	./preschool -d data -w
 
-check: vorschule
-	./vorschule -d data -t
+check: preschool
+	./preschool -d data -t
 
-install: vorschule
-	install -Dm 0755 vorschule $(DESTDIR)$(bindir)/vorschule
-	for d in art fx img de/audio en/audio; do install -d $(DESTDIR)$(datadir)/vorschule/$$d || exit 1; done
-	install -m 0644 data/art/*.svg $(DESTDIR)$(datadir)/vorschule/art/
-	install -m 0644 data/fx/*.ogg $(DESTDIR)$(datadir)/vorschule/fx/
+install: preschool
+	install -Dm 0755 preschool $(DESTDIR)$(bindir)/preschool
+	for d in art fx img de/audio en/audio; do install -d $(DESTDIR)$(datadir)/preschool/$$d || exit 1; done
+	install -m 0644 data/art/*.svg $(DESTDIR)$(datadir)/preschool/art/
+	install -m 0644 data/fx/*.ogg $(DESTDIR)$(datadir)/preschool/fx/
 	for l in de en; do \
-		install -m 0644 data/$$l/items.txt $(DESTDIR)$(datadir)/vorschule/$$l/ && \
-		install -m 0644 data/$$l/audio/*.ogg $(DESTDIR)$(datadir)/vorschule/$$l/audio/ || exit 1; \
+		install -m 0644 data/$$l/items.txt $(DESTDIR)$(datadir)/preschool/$$l/ && \
+		install -m 0644 data/$$l/audio/*.ogg $(DESTDIR)$(datadir)/preschool/$$l/audio/ || exit 1; \
 	done
-	install -m 0644 data/img/*.png $(DESTDIR)$(datadir)/vorschule/img/
+	install -m 0644 data/img/*.png $(DESTDIR)$(datadir)/preschool/img/
 
 clean:
-	rm -f vorschule
+	rm -f preschool
 
 CHECK_FLAGS = -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined
 # The same with checks for memory errors
 check-memory:
-	$(MAKE) -B CFLAGS="$(CHECK_FLAGS)" vorschule
-	ASAN_OPTIONS=detect_leaks=0 ./vorschule -d data -t; status=$$?; rm -f vorschule; exit $$status
+	$(MAKE) -B CFLAGS="$(CHECK_FLAGS)" preschool
+	ASAN_OPTIONS=detect_leaks=0 ./preschool -d data -t; status=$$?; rm -f preschool; exit $$status
 
 .PHONY: run check check-memory install clean
