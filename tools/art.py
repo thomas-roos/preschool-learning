@@ -76,6 +76,10 @@ dog("dog-trace", "#f6efe6", "#c98b4b", "#ffffff", POINTED, helmet("#11a4d4"), "#
 dog("dog-order", "#b9835a", "#7a4f30", "#fbe6cf", ROUND, beanie("#e0a100"), "#e0a100")
 dog("dog-dots", "#ececf2", "#8d93a5", "#ffffff", HANGING, cap("#d8263b"), "#d8263b", "#8d93a5")
 dog("dog-paint", "#e9c46a", "#b9832f", "#fff6df", POINTED, beanie("#2aa198"), "#2aa198")
+dog("dog-plus", "#d98e5f", "#a85c32", "#fff1dc", POINTED, cap("#e8452c"), "#e8452c")
+dog("dog-pairs", "#c9ccd6", "#6f7485", "#ffffff", ROUND, helmet("#7b4fd0"), "#7b4fd0", "#6f7485")
+dog("dog-maze", "#f0c987", "#a86f32", "#ffffff", HANGING, goggles("#36a852"), "#36a852")
+dog("dog-sudoku", "#6b4a3a", "#3f2a20", "#f0d2ae", POINTED, beanie("#2f7de1"), "#2f7de1")
 
 bone = ("M84 104 C40 104 40 52 76 56 C80 20 128 34 112 72 L184 144 C222 128 236 176 200 180 C204 216 152 216 152 172 L84 104 Z")
 save("bone", f'<path d="{bone}" fill="#fff6df" {LINE}/>')
@@ -119,6 +123,20 @@ save("star-empty", STAR.format("#ffffff", "#b9c0cc"))
 save("badge-pattern", '''
 <circle cx="44" cy="128" r="28" fill="#e8452c"/><path d="M76 102 L128 102 L128 154 L76 154 Z" fill="#2f7de1"/>
 <circle cx="164" cy="128" r="28" fill="#e8452c"/><path d="M198 102 L250 102 L250 154 L198 154 Z" fill="#cfd8e6"/>''')
+save("badge-plus", '''
+<path d="M66 40 L66 136 M18 88 L114 88 M146 172 L238 172" fill="none" stroke="#2f7de1" stroke-width="26" stroke-linecap="round"/>
+<path d="M200 36 L60 224" fill="none" stroke="#b9c6d8" stroke-width="10" stroke-linecap="round"/>''')
+save("badge-pairs", '''
+<path d="M18 60 L118 60 L118 196 L18 196 Z" fill="#ffffff" stroke="#2f7de1" stroke-width="12" stroke-linejoin="round"/>
+<path d="M138 60 L238 60 L238 196 L138 196 Z" fill="#ffffff" stroke="#2f7de1" stroke-width="12" stroke-linejoin="round"/>
+<circle cx="68" cy="128" r="30" fill="#e8452c"/><circle cx="188" cy="128" r="30" fill="#e8452c"/>''')
+save("badge-maze", '''
+<path d="M90 28 L228 28 L228 228 L28 228 L28 28 M28 90 L128 90 L128 150 M178 28 L178 178 L78 178 L78 134" fill="none" stroke="#28323f" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>''')
+save("badge-sudoku", '''
+<path d="M28 28 L228 28 L228 228 L28 228 Z M95 28 L95 228 M161 28 L161 228 M28 95 L228 95 M28 161 L228 161" fill="#ffffff" stroke="#28323f" stroke-width="10" stroke-linejoin="round"/>
+<circle cx="61" cy="61" r="20" fill="#e8452c"/><circle cx="128" cy="128" r="20" fill="#e8452c"/>
+<circle cx="194" cy="61" r="20" fill="#36a852"/><circle cx="61" cy="194" r="20" fill="#36a852"/>
+<circle cx="128" cy="61" r="20" fill="#2f7de1"/><circle cx="194" cy="194" r="20" fill="#ffc21a"/>''')
 star = "M{0} 60 L{1} 112 L{2} 114 L{3} 148 L{4} 202 L{0} 172 L{5} 202 L{6} 148 L{7} 114 L{8} 112 Z"
 save("badge-shadow", "".join(
     f'<path d="{star.format(x, x + 17, x + 60, x + 26, x + 38, x - 38, x - 26, x - 60, x - 17)}" fill="{c}"/>'

@@ -29,26 +29,33 @@
 #endif
 
 #define MAX_ITEMS 128
-#define MAX_CARDS 7
-#define MAX_ROW 11
+#define MAX_CARDS 16
+#define MAX_ROW 13
+#define MAX_GRID 5		/* SUDOKU: rows and columns */
+#define MAZE_W 16
+#define MAZE_H 12
 #define MAX_DOTS 20
 #define MAX_COLOURS 6
 #define MAX_FIELDS 16
 #define MAX_PUZZLES 128
 #define PAINT_SIZE 512		/* pixels of a picture to paint */
-#define LEVELS 5
+#define LEVELS 7
 #define MAX_SPEECH 12
 #define MAX_TEXTURES 256
 #define TASKS 5			/* per mission, at most */
-#define PATH_POINTS 100
+#define PATH_POINTS 150
+#define SHOW_MS 1500		/* PAIRS: two that do not match stay open */
 #define SILENT_MS 700		/* length of a text without a sound card */
 #define HOVER_MS 300
 #define NEXT_MS 900		/* at least this long until the next task */
 
-/* In the order of the menu */
-enum kind { COUNT, MORE, ORDER, DOTS, PATTERN, ODD, SHADOW, PAINT, RHYME, SOUND, SYLLABLE, TRACE, KINDS };
+/* In the order of the menu. New ones go to the end: the file with the levels has this order, too */
+enum kind {
+	COUNT, MORE, ORDER, DOTS, PATTERN, ODD, SHADOW, PAINT, RHYME, SOUND, SYLLABLE, TRACE, PLUS, PAIRS, MAZE, SUDOKU, KINDS
+};
 static const char *const kind_name[KINDS] = {
 	"count", "more", "order", "dots", "pattern", "odd", "shadow", "paint", "rhyme", "sound", "syllable", "trace",
+	"plus", "pairs", "maze", "sudoku",
 };
 
 enum scene { MENU, TASK, DONE };
@@ -73,7 +80,9 @@ struct puzzle {
 struct card {
 	int item;		/* -1: a number */
 	int count;		/* ORDER: its place in the order, from 1 */
+	int number;		/* ORDER: the number on it, 0 is a picture */
 	bool wrong;		/* was chosen and is not right */
+	bool open;		/* PAIRS: the picture can be seen */
 	SDL_Rect at;
 };
 
@@ -81,14 +90,27 @@ struct task {
 	enum kind kind;
 	char prompt[64];
 	int target;		/* the item in question, or -1 */
-	int amount;		/* COUNT: how many */
-	int row[MAX_ROW], nrow;	/* PATTERN: the row so far */
+	int amount;		/* COUNT, PLUS: how many */
+	int other;		/* COUNT: a thing that does not count, or -1 */
+	Uint32 others;		/* COUNT: its places, one bit for each */
+	int a, b;		/* PLUS: a + b, b is below zero for minus */
+	int row[MAX_ROW], nrow;	/* PATTERN: the whole row */
+	int gap;		/* PATTERN, SUDOKU: the empty place */
+	int grid[MAX_GRID * MAX_GRID], ngrid;	/* SUDOKU: things or -1, and the rows */
+	int turn;		/* SHADOW: degrees */
+	int first, second;	/* PAIRS: the open cards, or -1 */
+	Uint32 opened_at;
+	int misses;
+	Uint8 ways[MAZE_W * MAZE_H];	/* MAZE: open to the right (1) and down (2) */
+	bool visited[MAZE_W * MAZE_H];
+	int maze_w, maze_h, cell;
 	struct card card[MAX_CARDS];
 	int ncards, right;
 	SDL_FPoint path[PATH_POINTS];	/* TRACE: from 0 to 1 */
 	int reached;		/* TRACE: the point, DOTS and ORDER: how many are done */
 	struct puzzle *puzzle;
 	int colour;		/* PAINT: the chosen one, or -1 */
+	int part[MAX_FIELDS];	/* PAINT: the first number of a small sum, or 0 */
 	bool filled[MAX_FIELDS];
 };
 
@@ -236,7 +258,7 @@ static bool find_language(const char *name)
 }
 
 /* One word from a file of our own */
-static bool load(const char *name, char word[16])
+static bool load(const char *name, char word[32])
 {
 	char path[512];
 	bool ok;
@@ -248,7 +270,7 @@ static bool load(const char *name, char word[16])
 	f = fopen(path, "r");
 	if (!f)
 		return false;
-	ok = fscanf(f, "%15s", word) == 1;
+	ok = fscanf(f, "%31s", word) == 1;
 	fclose(f);
 	return ok;
 }
@@ -416,10 +438,10 @@ static void load_fields(void)
 
 /* ---- tasks ---- */
 
-/* Pictures to join or to paint take longer */
+/* Some take longer */
 static int tasks(void)
 {
-	return task.kind == DOTS || task.kind == PAINT ? 3 : TASKS;
+	return task.kind == DOTS || task.kind == PAINT || task.kind == PAIRS || task.kind == MAZE ? 3 : TASKS;
 }
 
 static void save_levels(void)
@@ -429,6 +451,11 @@ static void save_levels(void)
 	for (int k = 0; k < KINDS; k++)
 		word[k] = '1' + levels[k];
 	save("levels", word);
+}
+
+static int bits(Uint32 n)
+{
+	return n ? (n & 1) + bits(n >> 1) : 0;
 }
 
 static int below(int n)
@@ -448,6 +475,18 @@ static bool has_rhyme(int i, int t) { (void)t; return items[i].rhyme[0] != '-'; 
 static bool same_rhyme(int i, int t) { return i != t && !strcmp(items[i].rhyme, items[t].rhyme); }
 static bool other_rhyme(int i, int t) { return strcmp(items[i].rhyme, items[t].rhyme) != 0; }
 static bool other_group(int i, int t) { return has_group(i, t) && strcmp(items[i].group, items[t].group) != 0; }
+
+static bool same_syllables(int i, int t) { return i != t && items[i].syllables == items[t].syllables; }
+static bool other_syllables(int i, int t) { return items[i].syllables != items[t].syllables; }
+
+static bool has_syllable_partner(int i, int t)
+{
+	(void)t;
+	for (int j = 0; j < nitems; j++)
+		if (same_syllables(j, i))
+			return true;
+	return false;
+}
 
 static bool has_partner(int i, int t)
 {
@@ -584,21 +623,156 @@ static void make_path(void)
 			break;
 		default:		/* a snail shell */
 			a = (1 - sqrtf(1 - 0.9f * t)) / (1 - sqrtf(0.1f));	/* even steps */
-			x = 0.5f + (0.5f - 0.4f * a) * cosf(a * 5 * (float)M_PI) * 0.6f;
-			y = 0.5f + (0.5f - 0.4f * a) * sinf(a * 5 * (float)M_PI);
+			x = 0.5f + (0.5f - 0.4f * a) * cosf(a * (5 + more / 3) * (float)M_PI) * 0.6f;
+			y = 0.5f + (0.5f - 0.4f * a) * sinf(a * (5 + more / 3) * (float)M_PI);
 			break;
 		}
 		task.path[i] = (SDL_FPoint){back ? 1 - x : x, y};
 	}
 }
 
+/* A way through the maze from every cell to every other one, without circles */
+static void make_maze(int w, int h)
+{
+	static const int dx[] = {1, 0, -1, 0}, dy[] = {0, 1, 0, -1};
+	int stack[MAZE_W * MAZE_H], n = 1;
+	bool seen[MAZE_W * MAZE_H] = {true};
+
+	task.maze_w = w;
+	task.maze_h = h;
+	stack[0] = 0;
+	while (n) {
+		int at = stack[n - 1], x = at % w, y = at / w, found = -1, free = 0;
+
+		for (int d = 0; d < 4; d++) {
+			int nx = x + dx[d], ny = y + dy[d];
+
+			if (nx >= 0 && ny >= 0 && nx < w && ny < h && !seen[ny * w + nx] && below(++free) == 0)
+				found = d;
+		}
+		if (found < 0) {
+			n--;
+			continue;
+		}
+		stack[n] = (y + dy[found]) * w + x + dx[found];
+		task.ways[found < 2 ? at : stack[n]] |= found % 2 ? 2 : 1;
+		seen[stack[n++]] = true;
+	}
+	task.visited[0] = true;
+}
+
+/* No wall between two cells in the same row or column */
+static bool straight(int a, int b)
+{
+	int w = task.maze_w, from = SDL_min(a, b), to = SDL_max(a, b);
+	int step = a / w == b / w ? 1 : w;
+
+	if (step == w && a % w != b % w)
+		return false;
+	for (int i = from; i < to; i += step)
+		if (!(task.ways[i] & (step == 1 ? 1 : 2)))
+			return false;
+	return true;
+}
+
+static void visit(int a, int b)
+{
+	int step = a / task.maze_w == b / task.maze_w ? 1 : task.maze_w;
+
+	for (int i = SDL_min(a, b); i <= SDL_max(a, b); i += step)
+		task.visited[i] = true;
+}
+
+/* The dog follows the mouse pointer. It can be fast: straight on and around one corner. */
+static bool walk(int to)
+{
+	int w = task.maze_w, corner[2] = {task.cell / w * w + to % w, to / w * w + task.cell % w};
+
+	for (int i = 0; i < 2; i++) {
+		if (straight(task.cell, corner[i]) && straight(corner[i], to)) {
+			visit(task.cell, corner[i]);
+			visit(corner[i], to);
+			task.cell = to;
+			return true;
+		}
+	}
+	return false;
+}
+
+/* How many things fit into the gap: each only once in a row and in a column */
+static int grid_fits(int thing)
+{
+	int n = task.ngrid, fit = 0;
+
+	for (int t = 0; t < task.ncards; t++) {
+		bool ok = thing < 0 || task.card[t].item == thing;
+
+		for (int i = 0; i < n; i++)
+			ok &= task.grid[task.gap / n * n + i] != task.card[t].item &&
+			      task.grid[i * n + task.gap % n] != task.card[t].item;
+		fit += ok;
+	}
+	return fit;
+}
+
+static void make_grid(int n, int empty)
+{
+	int row[MAX_GRID], column[MAX_GRID], right;
+
+	for (int i = 0; i < n; i++) {
+		int j = below(i + 1), k = below(i + 1);
+
+		row[i] = row[j];
+		row[j] = i;
+		column[i] = column[k];
+		column[k] = i;
+		add_card(pick(any, -1), 1);
+	}
+	task.ngrid = n;
+	for (int i = 0; i < n * n; i++)
+		task.grid[i] = task.card[(row[i / n] + column[i % n]) % n].item;
+	task.gap = below(n * n);
+	right = task.grid[task.gap];
+	task.grid[task.gap] = -1;
+	/* Only as long as there is one answer */
+	for (int tries = 0; empty && tries < 200; tries++) {
+		int at = below(n * n), old = task.grid[at];
+
+		if (old < 0)
+			continue;
+		task.grid[at] = -1;
+		if (grid_fits(-1) == 1)
+			empty--;
+		else
+			task.grid[at] = old;
+	}
+	for (int i = 0; i < n; i++)
+		if (task.card[i].item == right)
+			swap_cards(0, i);
+	shuffle_cards();
+}
+
+/* The number at a dot */
+static int dot_number(int i)
+{
+	return levels[DOTS] > 4 ? task.puzzle->n - i : i + 1;
+}
+
+/* The hardest levels use the pictures of the others, with a harder task */
+static int puzzle_level(enum kind kind)
+{
+	return levels[kind] < 5 ? levels[kind] : levels[kind] - 2;
+}
+
 static void introduce(void)
 {
 	be_quiet();
 	say("%s", task.prompt);
+	if (task.kind == SYLLABLE && levels[SYLLABLE] > 4)
+		say("word-%s", items[task.target].name);
 	/* Without the names the child cannot know that the can is a "Dose" */
-	/* In the last level only the mouse pointer says them */
-	if ((task.kind == RHYME || task.kind == SOUND) && levels[task.kind] < LEVELS - 1)
+	/* In the harder levels only the mouse pointer says them */
+	if ((task.kind == RHYME || task.kind == SOUND) && levels[task.kind] < 4)
 		for (int i = 0; i < task.ncards; i++)
 			say_card(i, "word-%s", items[task.card[i].item].name);
 }
@@ -607,7 +781,7 @@ static void new_task(enum kind kind)
 {
 	int t = -1, a, b, n, level = levels[kind];
 
-	task = (struct task){.kind = kind, .target = -1, .colour = -1};
+	task = (struct task){.kind = kind, .target = -1, .colour = -1, .other = -1, .first = -1, .second = -1};
 	solved = mistake = false;
 	hover = hover_said = -1;
 	snprintf(task.prompt, sizeof(task.prompt), "%s", kind_name[kind]);
@@ -615,26 +789,33 @@ static void new_task(enum kind kind)
 	switch (kind) {
 	case COUNT:
 		t = pick_target(countable);
-		a = (const int[LEVELS]){1, 2, 4, 6, 10}[level];
-		b = (const int[LEVELS]){4, 6, 10, 15, 20}[level];
+		a = (const int[LEVELS]){1, 2, 4, 6, 10, 6, 9}[level];
+		b = (const int[LEVELS]){4, 6, 10, 15, 20, 12, 14}[level];
 		task.amount = a + below(b - a + 1);
-		number_cards(task.amount, 1, b, (const int[LEVELS]){2, 3, 3, 4, 4}[level]);
+		if (level > 4) {	/* other things are in between */
+			task.other = pick(any, t);
+			n = level == 5 ? 3 + below(4) : 5 + below(2);
+			while (bits(task.others) < n)
+				task.others |= 1u << below(task.amount + n);
+		}
+		number_cards(task.amount, 1, level > 4 ? 20 : b, (const int[LEVELS]){2, 3, 3, 4, 4, 4, 5}[level]);
 		snprintf(task.prompt, sizeof(task.prompt), "count-%s", items[t].name);
 		break;
 	case MORE:
 		t = pick_target(countable);
 		/* The difference gets smaller */
-		n = (const int[LEVELS]){3, 2, 2, 1, 1}[level] + below(level < 4 ? 2 : 1);
-		a = 1 + (level > 2 ? 3 : 0) + below((const int[LEVELS]){2, 4, 6, 7, 11}[level]);
+		n = (const int[LEVELS]){3, 2, 2, 1, 1, 1, 1}[level] + below(level < 4 ? 2 : 1);
+		a = (const int[LEVELS]){1, 1, 1, 4, 4, 6, 10}[level] + below((const int[LEVELS]){2, 4, 6, 7, 11, 8, 10}[level]);
 		b = a + n;
 		if (below(2)) {
 			add_card(t, b);
-			add_card(t, a);
 		} else {
 			snprintf(task.prompt, sizeof(task.prompt), "less");
 			add_card(t, a);
-			add_card(t, b);
+			a = b;
 		}
+		/* Different things are harder to compare */
+		add_card(level > 4 ? pick(countable, -1) : t, a);
 		t = -1;
 		shuffle_cards();
 		break;
@@ -642,6 +823,7 @@ static void new_task(enum kind kind)
 		static const char *const form[LEVELS][4] = {
 			{"AB", "AB", "AB", "AB"}, {"AB", "AAB", "ABB", "ABB"}, {"AAB", "ABB", "ABC", "ABC"},
 			{"ABC", "AABB", "ABAC", "ABBC"}, {"ABCD", "AABC", "ABCB", "ABCC"},
+			{"ABCD", "AABB", "ABAC", "ABBC"}, {"AABCD", "ABBCC", "ABACD", "ABCDD"},
 		};
 		const char *f = form[level][below(4)];
 		int len = strlen(f), thing[4];
@@ -650,15 +832,17 @@ static void new_task(enum kind kind)
 			thing[i] = pick(any, -1);
 			add_card(thing[i], 1);
 		}
-		task.nrow = 2 * len + below(len);
+		task.nrow = 2 * len + 1 + below(SDL_min(len, 3));
+		/* The hardest ones have the empty place in the middle */
+		task.gap = level > 4 ? 1 + below(task.nrow - 2) : task.nrow - 1;
 		for (int i = 0; i < task.nrow; i++)
 			task.row[i] = thing[f[i % len] - 'A'];
-		swap_cards(0, f[task.nrow % len] - 'A');
+		swap_cards(0, f[task.gap % len] - 'A');
 		shuffle_cards();
 		break;
 	}
 	case ODD:
-		n = (const int[LEVELS]){3, 4, 4, 5, 6}[level];
+		n = (const int[LEVELS]){3, 4, 4, 5, 6, 7, 8}[level];
 		do
 			a = pick_target(has_group);
 		while (group_size(a) < n - 1);
@@ -669,26 +853,49 @@ static void new_task(enum kind kind)
 		shuffle_cards();
 		break;
 	case ORDER:
-		t = pick_target(any);
-		if (level > 1 && below(2)) {
-			snprintf(task.prompt, sizeof(task.prompt), "order-down");
+		if (level > 1 && below(2))
 			task.amount = 1;
+		snprintf(task.prompt, sizeof(task.prompt), "order%s%s", level > 4 ? "-numbers" : "", task.amount ? "-down" : "");
+		if (level > 4) {
+			n = level == 5 ? 5 : 7;
+			/* Each number is taken with the chance that fills all cards */
+			for (int i = 1, left = n; left; i++) {
+				if (below(21 - i) >= left)
+					continue;
+				add_card(-1, task.amount ? left : n + 1 - left);
+				task.card[task.ncards - 1].number = i;
+				left--;
+			}
+		} else {
+			t = pick_target(any);
+			for (int i = 0; i < 3 + level; i++)
+				add_card(t, i + 1);
 		}
-		for (int i = 0; i < 3 + level; i++)
-			add_card(t, i + 1);
 		do
 			shuffle_cards();
 		while (task.card[0].count == 1);	/* not in order already */
 		break;
 	case DOTS:
 	case PAINT:
-		task.puzzle = kind == DOTS ? pick_puzzle(dots, ndots, level) : pick_puzzle(paints, npaints, level);
+		n = puzzle_level(kind);
+		task.puzzle = kind == DOTS ? pick_puzzle(dots, ndots, n) : pick_puzzle(paints, npaints, n);
 		t = pick(same_name, -1);
+		if (level > 4)
+			snprintf(task.prompt, sizeof(task.prompt), kind == DOTS ? "dots-back" : "paint-sum");
 		if (kind == PAINT)
 			load_fields();
+		for (int i = 0; kind == PAINT && level > 4 && i < task.puzzle->n; i++) {
+			n = task.puzzle->colour[i] + 1;
+			if (level > 5 && below(2))
+				task.part[i] = n + 1 + below(9 - n);	/* minus */
+			else if (n > 1)
+				task.part[i] = 1 + below(n - 1);
+		}
 		break;
 	case SHADOW:
 		t = pick_target(any);
+		if (level > 4)
+			task.turn = 90 * (1 + below(3));
 		add_card(t, 1);
 		while (task.ncards < 2 + level) {
 			/* Similar ones are harder */
@@ -701,7 +908,7 @@ static void new_task(enum kind kind)
 		t = pick_target(has_rhyme);
 		snprintf(task.prompt, sizeof(task.prompt), "rhyme-%s", items[t].name);
 		add_card(pick(same_rhyme, t), 1);
-		while (task.ncards < (const int[LEVELS]){2, 3, 3, 4, 4}[level])
+		while (task.ncards < (const int[LEVELS]){2, 3, 3, 4, 4, 5, 6}[level])
 			add_card(pick(other_rhyme, t), 1);
 		shuffle_cards();
 		break;
@@ -709,13 +916,22 @@ static void new_task(enum kind kind)
 		t = pick_target(has_partner);
 		snprintf(task.prompt, sizeof(task.prompt), "sound-%s", items[t].name);
 		add_card(pick(same_sound, t), 1);
-		while (task.ncards < (const int[LEVELS]){2, 3, 3, 4, 4}[level])
+		while (task.ncards < (const int[LEVELS]){2, 3, 3, 4, 4, 5, 6}[level])
 			add_card(pick(other_sound, t), 1);
 		shuffle_cards();
 		break;
 	case SYLLABLE:
-		min_syllables = (const int[LEVELS]){1, 1, 1, 2, 3}[level];
-		max_syllables = (const int[LEVELS]){2, 3, 4, 4, 4}[level];
+		if (level > 4) {	/* another word with as many */
+			t = pick_target(has_syllable_partner);
+			snprintf(task.prompt, sizeof(task.prompt), "syllable-same");
+			add_card(pick(same_syllables, t), 1);
+			while (task.ncards < (level == 5 ? 3 : 5))
+				add_card(pick(other_syllables, t), 1);
+			shuffle_cards();
+			break;
+		}
+		min_syllables = (const int[LEVELS]){1, 1, 1, 2, 3, 0, 0}[level];
+		max_syllables = (const int[LEVELS]){2, 3, 4, 4, 4, 0, 0}[level];
 		t = pick_target(fits_syllables);
 		snprintf(task.prompt, sizeof(task.prompt), "syllable-%s", items[t].name);
 		n = level < 2 ? max_syllables : 4;
@@ -723,6 +939,41 @@ static void new_task(enum kind kind)
 		break;
 	case TRACE:
 		make_path();
+		break;
+	case PLUS:
+		t = pick_target(countable);
+		n = (const int[LEVELS]){4, 6, 10, 10, 10, 10, 20}[level];
+		a = level == 6 ? 10 : 1;
+		a += 1 + below(n - a);			/* the largest number */
+		b = 1 + below(a - 1);
+		if (level == 3 || level > 4 ? below(2) : 0) {
+			task.a = a;
+			task.b = -b;
+			snprintf(task.prompt, sizeof(task.prompt), "minus");
+		} else {
+			task.a = a - b;
+			task.b = b;
+		}
+		task.amount = task.a + task.b;
+		number_cards(task.amount, 1, n, (const int[LEVELS]){2, 3, 3, 4, 4, 4, 5}[level]);
+		break;
+	case PAIRS:
+		for (int i = 0; i < 2 + level; i++) {
+			/* Only animals, or only food: harder to remember */
+			a = level < 5 ? pick(any, -1) : i ? pick(same_group, task.card[0].item) : pick(has_group, -1);
+			while (level > 4 && group_size(a) < 2 + level)
+				a = pick(has_group, -1);
+			add_card(a, 1);
+			add_card(a, 1);
+		}
+		shuffle_cards();
+		break;
+	case MAZE:
+		make_maze((const int[LEVELS]){4, 5, 7, 9, 11, 13, MAZE_W}[level],
+			  (const int[LEVELS]){3, 4, 5, 7, 8, 10, MAZE_H}[level]);
+		break;
+	case SUDOKU:
+		make_grid((const int[LEVELS]){3, 3, 4, 4, 4, 5, 5}[level], (const int[LEVELS]){0, 2, 3, 5, 8, 9, 14}[level]);
 		break;
 	case KINDS:
 		break;
@@ -767,7 +1018,7 @@ static void solve(void)
 		points++;
 		save_points();
 	}
-	if (task.kind == COUNT || task.kind == SYLLABLE)
+	if (task.kind == COUNT || task.kind == PLUS || (task.kind == SYLLABLE && task.card[task.right].item < 0))
 		say_card(task.right, "num-%d", task.card[task.right].count);
 	if (task.kind == RHYME || task.kind == SOUND) {
 		say("word-%s", items[task.target].name);
@@ -786,7 +1037,7 @@ static void misstep(void)
 	mistake = true;
 }
 
-static void choose_next(int nr, int n)
+static void choose_next(int nr, int n, int number)
 {
 	if (nr < task.reached || solved)
 		return;
@@ -799,7 +1050,47 @@ static void choose_next(int nr, int n)
 	if (++task.reached == n)
 		solve();
 	else
-		say("num-%d", task.reached);
+		say("num-%d", number);
+}
+
+/* PAIRS */
+static void close_cards(void)
+{
+	if (task.second < 0)
+		return;
+	task.card[task.first].open = task.card[task.second].open = false;
+	task.first = task.second = -1;
+	dirty = true;
+}
+
+static void open_card(int c)
+{
+	int left = 0;
+
+	if (solved || (task.card[c].open && task.second < 0))
+		return;
+	close_cards();
+	be_quiet();
+	task.card[c].open = true;
+	if (task.first < 0) {
+		task.first = c;
+	} else if (task.card[task.first].item == task.card[c].item) {
+		task.first = -1;
+		for (int i = 0; i < task.ncards; i++)
+			left += !task.card[i].open;
+		if (!left) {
+			solve();
+			return;
+		}
+		effect("fx/pop");
+	} else {
+		task.second = c;
+		task.opened_at = now;
+		/* Nobody finds them all at once: one miss for each pair is free */
+		if (++task.misses > task.ncards / 2)
+			mistake = true;
+	}
+	say_card(c, "word-%s", items[task.card[c].item].name);
 }
 
 static void choose_colour(int c)
@@ -837,7 +1128,11 @@ static void fill(int field)
 static void choose(int c)
 {
 	if (task.kind == ORDER) {
-		choose_next(task.card[c].count - 1, task.ncards);
+		choose_next(task.card[c].count - 1, task.ncards, task.card[c].number ? task.card[c].number : task.card[c].count);
+		return;
+	}
+	if (task.kind == PAIRS) {
+		open_card(c);
 		return;
 	}
 	if (solved || task.card[c].wrong)
@@ -884,6 +1179,11 @@ static int unit(float percent)
 	return (int)(percent * height / 100);
 }
 
+static SDL_Rect inner(SDL_Rect r, int edge)
+{
+	return (SDL_Rect){r.x + edge, r.y + edge, r.w - 2 * edge, r.h - 2 * edge};
+}
+
 static SDL_Rect left_button(void)
 {
 	return (SDL_Rect){unit(2), unit(2), unit(12), unit(12)};
@@ -902,7 +1202,7 @@ static SDL_Rect flag_button(void)
 
 static SDL_Rect tile(int k)
 {
-	int gap = unit(2.5f), w = (width - unit(8) - 3 * gap) / 4, h = unit(25.5f);
+	int gap = unit(2), w = (width - unit(8) - 3 * gap) / 4, h = unit(19);
 
 	return (SDL_Rect){unit(4) + k % 4 * (w + gap), unit(16) + k / 4 * (h + gap), w, h};
 }
@@ -918,16 +1218,21 @@ static SDL_Rect stars(int k)
 /* The question is on top, the cards are below it. The dog has the left side. */
 static SDL_Rect question(void)
 {
+	bool all = task.kind == TRACE || task.kind == DOTS || task.kind == PAINT || task.kind == MAZE;
 	int x = unit(30);
 
-	return (SDL_Rect){x, unit(17), width - x - unit(4), unit(task.kind == TRACE || task.kind == DOTS || task.kind == PAINT ? 78 : 36)};
+	return (SDL_Rect){x, unit(17), width - x - unit(4), unit(all ? 78 : task.kind == SUDOKU ? 54 : 36)};
 }
 
 static void place_cards(void)
 {
 	SDL_Rect q = question();
-	bool only_cards = task.kind == ODD || task.kind == MORE || task.kind == ORDER;
-	int columns = task.kind == ODD || task.kind == ORDER || task.ncards > 4 ? (task.ncards + 1) / 2 : task.ncards, gap = unit(3), rows, w, h, y;
+	bool only_cards = task.kind == ODD || task.kind == MORE || task.kind == ORDER || task.kind == PAIRS;
+	int columns = task.kind == ODD || task.kind == ORDER || task.ncards > 5 ? (task.ncards + 1) / 2 : task.ncards;
+	int gap = unit(task.kind == PAIRS ? 1.5f : 3), rows, w, h, y;
+
+	if (task.kind == PAIRS)
+		columns = task.ncards == 14 ? 5 : task.ncards > 10 ? 4 : task.ncards / 2;
 
 	if (!task.ncards)
 		return;
@@ -971,6 +1276,15 @@ static SDL_Point puzzle_point(int i)
 	int full = task.kind == DOTS ? 1000 : PAINT_SIZE;
 
 	return (SDL_Point){r.x + task.puzzle->at[i].x * r.w / full, r.y + task.puzzle->at[i].y * r.h / full};
+}
+
+static SDL_Rect maze_place(int cell)
+{
+	SDL_Rect q = inner(question(), unit(3));
+	int size = SDL_min(q.w / task.maze_w, q.h / task.maze_h);
+
+	return (SDL_Rect){q.x + (q.w - task.maze_w * size) / 2 + cell % task.maze_w * size,
+			  q.y + (q.h - task.maze_h * size) / 2 + cell / task.maze_w * size, size, size};
 }
 
 /* ---- drawing ---- */
@@ -1022,11 +1336,16 @@ static void draw_item(int item, SDL_Rect in, bool shadow)
 
 	snprintf(name, sizeof(name), "img/%s.png", items[item].name);
 	t = texture(name);
-	if (shadow)
+	if (shadow) {
+		int size = SDL_min(in.w, in.h);
+		SDL_Rect to = {in.x + (in.w - size) / 2, in.y + (in.h - size) / 2, size, size};
+
 		SDL_SetTextureColorMod(t, 30, 34, 60);
-	draw(name, in);
-	if (shadow)
+		SDL_RenderCopyEx(ren, t, NULL, &to, task.turn, NULL, SDL_FLIP_NONE);
 		SDL_SetTextureColorMod(t, 255, 255, 255);
+		return;
+	}
+	draw(name, in);
 }
 
 static void disc(int x, int y, int r, SDL_Color c)
@@ -1061,20 +1380,13 @@ static void framed(SDL_Rect r, SDL_Color frame, SDL_Color inside)
 	box((SDL_Rect){r.x + e, r.y + e, r.w - 2 * e, r.h - 2 * e}, inside);
 }
 
-static SDL_Rect inner(SDL_Rect r, int edge)
+/* As large as the height of the place. Returns its width. */
+static int draw_text(const char *text, SDL_Rect in, SDL_Color c, bool centre)
 {
-	return (SDL_Rect){r.x + edge, r.y + edge, r.w - 2 * edge, r.h - 2 * edge};
-}
-
-/* A number, as large as the height of the place. Returns its width. */
-static int draw_number(int n, SDL_Rect in, SDL_Color c, bool centre)
-{
-	char text[16];
 	SDL_Surface *s;
 	SDL_Texture *t;
 	SDL_Rect to;
 
-	snprintf(text, sizeof(text), "%d", n);
 	s = TTF_RenderUTF8_Blended(font, text, c);
 	if (!s)
 		return 0;
@@ -1090,8 +1402,21 @@ static int draw_number(int n, SDL_Rect in, SDL_Color c, bool centre)
 	return to.w;
 }
 
-/* The same picture several times, in rows with the largest pictures that fit */
-static void draw_many(int item, int n, SDL_Rect in)
+static int draw_number(int n, SDL_Rect in, SDL_Color c, bool centre)
+{
+	char text[16];
+
+	snprintf(text, sizeof(text), "%d", n);
+	return draw_text(text, in, c, centre);
+}
+
+static void line(SDL_Point a, SDL_Point b, int r, SDL_Color c);
+
+/*
+ * The same picture several times, in rows with the largest pictures that fit. The places in
+ * others show another thing, or are crossed out without one.
+ */
+static void draw_many(int item, int n, int other, Uint32 others, SDL_Rect in)
 {
 	int columns = 1, size = 0, rows;
 
@@ -1110,7 +1435,14 @@ static void draw_many(int item, int n, SDL_Rect in)
 		SDL_Rect r = {in.x + (in.w - in_row * size) / 2 + i % columns * size,
 			      in.y + (in.h - rows * size) / 2 + row * size, size, size};
 
-		draw_item(item, inner(r, size / 14), false);
+		r = inner(r, size / 14);
+		draw_item(others >> i & 1 && other >= 0 ? other : item, r, false);
+		if (others >> i & 1 && other < 0) {
+			SDL_Color red = {229, 72, 77, 255};
+
+			line((SDL_Point){r.x, r.y}, (SDL_Point){r.x + r.w, r.y + r.h}, unit(0.6f), red);
+			line((SDL_Point){r.x + r.w, r.y}, (SDL_Point){r.x, r.y + r.h}, unit(0.6f), red);
+		}
 	}
 }
 
@@ -1138,6 +1470,20 @@ static void draw_card(int i)
 	SDL_Color frame = solved && i == task.right ? green : c->wrong ? grey : lit ? yellow : blue;
 	SDL_Rect in = inner(c->at, unit(3));
 
+	if (task.kind == PAIRS) {
+		framed(c->at, c->open ? (i == task.first || i == task.second ? yellow : green) : lit ? yellow : blue,
+		       c->open ? white : blue);
+		if (c->open)
+			draw_item(c->item, inner(c->at, unit(2)), false);
+		else
+			draw("art/bone.svg", inner(c->at, SDL_min(c->at.w, c->at.h) / 4));
+		return;
+	}
+	if (task.kind == ORDER && c->number) {
+		framed(c->at, c->count <= task.reached ? green : lit ? yellow : blue, white);
+		draw_number(c->number, in, dark, true);
+		return;
+	}
 	if (task.kind == ORDER) {
 		bool done = c->count <= task.reached;
 		int size = task.amount ? task.ncards + 1 - c->count : c->count;
@@ -1157,11 +1503,15 @@ static void draw_card(int i)
 	if (c->item < 0) {
 		SDL_Rect dots = {in.x, in.y + in.h * 2 / 3, in.w, in.h / 3};
 
+		if (levels[task.kind] > 4) {	/* the number has to be known */
+			draw_number(c->count, in, c->wrong ? grey : dark, true);
+			return;
+		}
 		in.h = in.h * 2 / 3;
 		draw_number(c->count, in, c->wrong ? grey : dark, true);
 		draw_dots(c->count, dots);
 	} else if (c->count > 1 || task.kind == MORE) {
-		draw_many(c->item, c->count, in);
+		draw_many(c->item, c->count, -1, 0, in);
 	} else {
 		draw_item(c->item, in, false);
 	}
@@ -1215,7 +1565,7 @@ static void draw_dots_puzzle(void)
 			       p.y - (int)((p.y - middle.y) / far * unit(4.4f)) - unit(2.4f), unit(6), unit(4.8f)};
 
 		disc(p.x, p.y, unit(next ? 2.4f : 1.6f), i < task.reached ? green : next || hover == i ? yellow : blue);
-		draw_number(i + 1, nr, i < task.reached ? green : dark, true);
+		draw_number(dot_number(i), nr, i < task.reached ? green : dark, true);
 	}
 }
 
@@ -1236,6 +1586,14 @@ static void draw_paint(void)
 			continue;
 		if (hint)
 			disc(at.x, at.y, unit(2.8f), yellow);
+		if (task.part[i]) {
+			int more = p->colour[i] + 1 - task.part[i];
+			char sum[32];
+
+			snprintf(sum, sizeof(sum), "%d%s%d", task.part[i], more < 0 ? "−" : "+", abs(more));
+			draw_text(sum, (SDL_Rect){at.x - unit(3.4f), at.y - unit(2), unit(6.8f), unit(4)}, dark, true);
+			continue;
+		}
 		draw_number(p->colour[i] + 1, (SDL_Rect){at.x - unit(3), at.y - unit(2.4f), unit(6), unit(4.8f)}, dark, true);
 	}
 	for (int c = 0; c < p->ncolours; c++) {
@@ -1247,6 +1605,79 @@ static void draw_paint(void)
 	}
 }
 
+static void draw_maze(void)
+{
+	int w = task.maze_w, n = w * task.maze_h, thick = SDL_max(1, SDL_min(maze_place(0).w / 16, unit(1)));
+
+	framed(question(), blue, white);
+	for (int i = 0; i < n; i++) {
+		SDL_Rect r = maze_place(i);
+
+		if (task.visited[i]) {
+			SDL_SetRenderDrawColor(ren, 208, 241, 214, 255);
+			SDL_RenderFillRect(ren, &r);
+		}
+	}
+	for (int i = 0; i < n; i++) {
+		SDL_Rect r = maze_place(i);
+		SDL_Point a = {r.x, r.y}, b = {r.x + r.w, r.y}, c = {r.x, r.y + r.h}, d = {r.x + r.w, r.y + r.h};
+
+		if (i < w)
+			line(a, b, thick, dark);
+		if (i % w == 0)
+			line(a, c, thick, dark);
+		if (!(task.ways[i] & 1))
+			line(b, d, thick, dark);
+		if (!(task.ways[i] & 2))
+			line(c, d, thick, dark);
+	}
+	draw("art/bone.svg", inner(maze_place(n - 1), maze_place(0).w / 8));
+	draw("art/dog-maze.svg", inner(maze_place(task.cell), maze_place(0).w / 12));
+}
+
+static void draw_plus(void)
+{
+	SDL_Rect q = question(), in = inner(q, unit(3)), left = in, right = in, sign = in;
+	char sum[32];
+
+	framed(q, blue, white);
+	if (levels[PLUS] > 3) {
+		snprintf(sum, sizeof(sum), "%d %s %d", task.a, task.b < 0 ? "−" : "+", abs(task.b));
+		draw_text(sum, inner(in, unit(4)), dark, true);
+	} else if (task.b < 0) {
+		/* The last ones are gone */
+		draw_many(task.target, task.a, -1, ((1u << task.a) - 1) & ~((1u << task.amount) - 1), in);
+	} else {
+		sign.w = unit(8);
+		sign.x += (in.w - sign.w) / 2;
+		left.w = right.w = (in.w - sign.w) / 2;
+		right.x = sign.x + sign.w;
+		draw_many(task.target, task.a, -1, 0, left);
+		draw_many(task.target, task.b, -1, 0, right);
+		draw_text("+", sign, dark, true);
+	}
+}
+
+static void draw_grid(void)
+{
+	SDL_Rect q = question(), in = inner(q, unit(2));
+	int n = task.ngrid, size = in.h / n;
+
+	framed(q, blue, white);
+	for (int i = 0; i < n * n; i++) {
+		SDL_Rect r = {q.x + (q.w - n * size) / 2 + i % n * size, in.y + i / n * size, size, size};
+		int thing = i == task.gap && solved ? task.card[task.right].item : task.grid[i];
+
+		r = inner(r, unit(0.3f));
+		SDL_SetRenderDrawColor(ren, pale.r, pale.g, pale.b, 255);
+		SDL_RenderFillRect(ren, &r);
+		if (i == task.gap)
+			framed(r, yellow, white);
+		if (thing >= 0)
+			draw_item(thing, inner(r, unit(0.8f)), false);
+	}
+}
+
 static void draw_question(void)
 {
 	SDL_Rect q = question();
@@ -1254,17 +1685,17 @@ static void draw_question(void)
 	switch (task.kind) {
 	case COUNT:
 		framed(q, blue, white);
-		draw_many(task.target, task.amount, inner(q, unit(3)));
+		draw_many(task.target, task.amount + bits(task.others), task.other, task.others, inner(q, unit(3)));
 		break;
 	case PATTERN: {
-		int n = task.nrow + 1, size = SDL_min((q.w - unit(4)) / n, q.h - unit(6));
+		int n = task.nrow, size = SDL_min((q.w - unit(4)) / n, q.h - unit(6));
 
 		framed(q, blue, white);
 		for (int i = 0; i < n; i++) {
 			SDL_Rect r = {q.x + (q.w - n * size) / 2 + i * size, q.y + (q.h - size) / 2, size, size};
 
 			r = inner(r, size / 16);
-			if (i < task.nrow)
+			if (i != task.gap)
 				draw_item(task.row[i], r, false);
 			else if (solved)
 				draw_item(task.card[task.right].item, r, false);
@@ -1282,6 +1713,15 @@ static void draw_question(void)
 		break;
 	case TRACE:
 		draw_path();
+		break;
+	case PLUS:
+		draw_plus();
+		break;
+	case MAZE:
+		draw_maze();
+		break;
+	case SUDOKU:
+		draw_grid();
 		break;
 	case DOTS:
 		draw_dots_puzzle();
@@ -1322,6 +1762,7 @@ static void draw_menu(void)
 		{231, 222, 250, 255}, {215, 230, 251, 255}, {208, 241, 238, 255}, {210, 243, 236, 255},
 		{252, 222, 237, 255},
 		{253, 226, 211, 255}, {214, 240, 220, 255}, {207, 237, 247, 255},
+		{255, 230, 205, 255}, {226, 232, 252, 255}, {222, 243, 208, 255}, {244, 222, 250, 255},
 	};
 	char flag[64];
 	SDL_Rect r;
@@ -1335,7 +1776,8 @@ static void draw_menu(void)
 	r.x += r.w + unit(1);
 	draw_number(points, r, dark, false);
 	for (int k = 0; k < KINDS; k++) {
-		static const bool own_badge[KINDS] = {[MORE] = true, [ORDER] = true, [DOTS] = true, [PATTERN] = true, [SHADOW] = true};
+		static const bool own_badge[KINDS] = {[MORE] = true, [ORDER] = true, [DOTS] = true, [PATTERN] = true, [SHADOW] = true,
+						       [PLUS] = true, [PAIRS] = true, [MAZE] = true, [SUDOKU] = true};
 		char badge[64];
 		SDL_Rect in;
 
@@ -1464,13 +1906,25 @@ static void moved(void)
 		hover_said = -1;
 		dirty = true;
 	}
+	if (scene == TASK && task.kind == MAZE && !solved) {
+		SDL_Rect r = maze_place(0);
+		int x = mouse_x - r.x, y = mouse_y - r.y;
+
+		if (x < 0 || y < 0 || x >= r.w * task.maze_w || y >= r.h * task.maze_h ||
+		    y / r.h * task.maze_w + x / r.w == task.cell || !walk(y / r.h * task.maze_w + x / r.w))
+			return;
+		dirty = true;
+		if (task.cell == task.maze_w * task.maze_h - 1)
+			solve();
+		return;
+	}
 	if (scene != TASK || task.kind != TRACE || solved)
 		return;
 	/* Only a few points ahead count, so that nobody jumps to the end */
-	for (int i = SDL_min(task.reached + 4, PATH_POINTS - 1); i > task.reached; i--) {
+	for (int i = SDL_min(task.reached + 6, PATH_POINTS - 1); i > task.reached; i--) {
 		SDL_Point p = path_point(i);
 
-		if (hypotf(p.x - mouse_x, p.y - mouse_y) < unit((const float[LEVELS]){8, 7, 6, 5, 5}[levels[TRACE]])) {
+		if (hypotf(p.x - mouse_x, p.y - mouse_y) < unit((const float[LEVELS]){8, 7, 6, 5, 5, 4.5f, 4}[levels[TRACE]])) {
 			task.reached = i;
 			dirty = true;
 			break;
@@ -1489,10 +1943,12 @@ static void say_hover(void)
 	if (scene == MENU)
 		say_card(hover, "name-%s", kind_name[hover]);
 	else if (task.kind == DOTS || task.kind == PAINT)
-		say("num-%d", hover + 1);
+		say("num-%d", task.kind == DOTS ? dot_number(hover) : hover + 1);
+	else if (task.card[hover].number)
+		say_card(hover, "num-%d", task.card[hover].number);
 	else if (task.kind != ORDER && task.card[hover].item < 0)
 		say_card(hover, "num-%d", task.card[hover].count);
-	else if (task.kind == RHYME || task.kind == SOUND || task.kind == ODD)
+	else if (task.kind == RHYME || task.kind == SOUND || task.kind == ODD || task.kind == SYLLABLE)
 		say_card(hover, "word-%s", items[task.card[hover].item].name);
 }
 
@@ -1548,7 +2004,7 @@ static void clicked(void)
 	} else if (scene == MENU)
 		start_mission(h);
 	else if (task.kind == DOTS)
-		choose_next(h, task.puzzle->n);
+		choose_next(h, task.puzzle->n, dot_number(h));
 	else if (task.kind == PAINT)
 		choose_colour(h);
 	else
@@ -1558,6 +2014,8 @@ static void clicked(void)
 static void step(void)
 {
 	run_speech();
+	if (scene == TASK && task.second >= 0 && now - task.opened_at > SHOW_MS)
+		close_cards();
 	if (scene == TASK && solved && !nspeech && now - solved_at > NEXT_MS)
 		next_task();
 	else
@@ -1567,6 +2025,32 @@ static void step(void)
 }
 
 /* ---- tests ---- */
+
+/* The number of steps to the bone, and the cells on the way */
+static int maze_way(int *way)
+{
+	int n = task.maze_w * task.maze_h, from[MAZE_W * MAZE_H], queue[MAZE_W * MAZE_H], end = 1, steps = 0;
+
+	memset(from, -1, sizeof(from));
+	queue[0] = n - 1;	/* backwards, so that the way starts at the dog */
+	from[n - 1] = n - 1;
+	for (int i = 0; i < end; i++) {
+		const int at = queue[i], next[] = {at + 1, at - 1, at + task.maze_w, at - task.maze_w};
+
+		for (int d = 0; d < 4; d++) {
+			if (next[d] >= 0 && next[d] < n && from[next[d]] < 0 && straight(at, next[d])) {
+				from[next[d]] = at;
+				queue[end++] = next[d];
+			}
+		}
+	}
+	if (end != n)
+		return -1;
+	for (int at = 0; at != n - 1; at = from[at], steps++)
+		if (way)
+			way[steps] = from[at];
+	return steps;
+}
 
 #define CHECK(x) do { if (!(x)) { \
 	fprintf(stderr, "%s:%d: %s: %s\n", __FILE__, __LINE__, kind_name[task.kind], #x); exit(1); } } while (0)
@@ -1606,8 +2090,25 @@ static void check_task(void)
 	check_speech();
 	if (task.kind == TRACE)
 		return;
+	if (task.kind == MAZE) {
+		CHECK(task.cell == 0 && maze_way(NULL) > 0);
+		return;
+	}
+	if (task.kind == PAIRS) {
+		CHECK(task.ncards == 4 + 2 * levels[PAIRS]);
+		for (int i = 0; i < task.ncards; i++) {
+			int same = 0;
+
+			for (int j = 0; j < task.ncards; j++)
+				same += task.card[i].item == task.card[j].item;
+			CHECK(same == 2 && !task.card[i].open);
+		}
+		return;
+	}
 	if (task.puzzle) {
-		CHECK(t >= 0 && task.puzzle->level == levels[task.kind]);
+		CHECK(t >= 0 && task.puzzle->level == puzzle_level(task.kind));
+		for (int i = 0; i < MAX_FIELDS; i++)
+			CHECK(task.part[i] >= 0 && task.part[i] < 10);
 		for (int i = 0; task.kind == PAINT && i < task.puzzle->n; i++)
 			CHECK(field[task.puzzle->at[i].y][task.puzzle->at[i].x] == i + 1);
 		return;
@@ -1617,6 +2118,11 @@ static void check_task(void)
 
 		for (int i = 0; i < task.ncards; i++)
 			seen |= 1 << task.card[i].count;
+		for (int i = 0; i < task.ncards; i++)
+			for (int j = 0; j < task.ncards && task.card[0].number; j++)
+				CHECK(task.card[i].number > 0 && task.card[i].number <= 20 &&
+				      (i == j || (task.card[i].count < task.card[j].count) ==
+				       ((task.card[i].number < task.card[j].number) == !task.amount)));
 		CHECK(seen == (2 << task.ncards) - 2);
 		return;
 	}
@@ -1630,15 +2136,21 @@ static void check_task(void)
 		for (int j = 0; j < task.ncards; j++)
 			CHECK(j == i || task.card[j].item != c->item || task.card[j].count != c->count);
 		switch (task.kind) {
-		case COUNT: ok = c->count == task.amount; break;
+		case COUNT:
+			CHECK(task.amount + bits(task.others) <= 20 && !(task.others >> (task.amount + bits(task.others))));
+			ok = c->count == task.amount;
+			break;
+		case PLUS: ok = c->count == task.a + task.b; break;
+		case SUDOKU: ok = grid_fits(c->item) == 1; break;
 		case MORE: ok = (c->count > o->count) == !strcmp(task.prompt, "more"); break;
 		case PATTERN:
-			/* The row repeats after 2 to 4 pictures, with this card at the end */
-			for (int len = 2; len <= 4; len++) {
-				bool fit = task.row[task.nrow - len] == c->item;
+			/* With this card in the gap the row repeats after 2 to 5 pictures, at least once */
+			for (int len = 2; len <= 5 && 2 * len <= task.nrow; len++) {
+				bool fit = true;
 
 				for (int j = len; j < task.nrow; j++)
-					fit &= task.row[j] == task.row[j - len];
+					fit &= (j == task.gap ? c->item : task.row[j]) ==
+					       (j - len == task.gap ? c->item : task.row[j - len]);
 				ok |= fit;
 			}
 			break;
@@ -1650,7 +2162,7 @@ static void check_task(void)
 		case SHADOW: ok = c->item == t; break;
 		case RHYME: ok = same_rhyme(c->item, t); break;
 		case SOUND: ok = same_sound(c->item, t); break;
-		case SYLLABLE: ok = c->count == items[t].syllables; break;
+		case SYLLABLE: ok = (c->item < 0 ? c->count : items[c->item].syllables) == items[t].syllables; break;
 		default: break;
 		}
 		CHECK(ok == (i == task.right));
@@ -1715,6 +2227,73 @@ static void play_puzzle(bool with_mistake)
 	}
 }
 
+static void click_card(int c)
+{
+	click_at(task.card[c].at);
+	check_speech();
+}
+
+static void play_pairs(bool with_mistake)
+{
+	int other = 1;
+
+	place_cards();
+	while (task.card[other].item == task.card[0].item)
+		other++;
+	for (int i = 0; with_mistake && i <= task.ncards / 2; i++) {
+		CHECK(!mistake);
+		click_card(0);
+		click_card(other);
+		CHECK(task.card[0].open && task.card[other].open);
+		if (i % 2) {		/* the next click closes them, too */
+			wait_ms(SHOW_MS + 100);
+			CHECK(!task.card[0].open && !task.card[other].open);
+		}
+	}
+	CHECK(mistake == with_mistake);
+	close_cards();
+	for (int i = 0; i < task.ncards; i++) {
+		for (int j = i + 1; j < task.ncards; j++) {
+			if (task.card[i].item == task.card[j].item) {
+				click_card(i);
+				click_card(i);	/* the same card twice is no pair */
+				CHECK(!solved && task.first == i);
+				click_card(j);
+			}
+		}
+	}
+}
+
+static void play_maze(void)
+{
+	int way[MAZE_W * MAZE_H], n = maze_way(way), last = task.maze_w * task.maze_h - 1;
+
+	/* No jump over the walls */
+	if (n > 2 && !straight(0, last)) {
+		SDL_Rect r = maze_place(last);
+
+		if (!straight(0, task.maze_w - 1) && !straight(0, last - task.maze_w + 1)) {
+			click_at(r);
+			CHECK(!solved && task.cell == 0);
+		}
+	}
+	for (int i = 0; i < n; i++) {
+		SDL_Rect r = maze_place(way[i]);
+
+		CHECK(!solved);
+		mouse_x = r.x + r.w / 2;
+		mouse_y = r.y + r.h / 2;
+		moved();
+		CHECK(task.cell == way[i]);
+	}
+}
+
+/* Missions where nothing can be wrong */
+static bool always_right(enum kind kind)
+{
+	return kind == TRACE || kind == MAZE;
+}
+
 static void play_mission(enum kind kind, bool with_mistake, const char *shots)
 {
 	int before = points, level = levels[kind], want = level;
@@ -1728,7 +2307,7 @@ static void play_mission(enum kind kind, bool with_mistake, const char *shots)
 		CHECK(nr == n && !solved);
 		check_task();
 		draw_all();
-		if (shots && n == (task.puzzle ? 1 : kind == TRACE ? 4 : 2)) {
+		if (shots && n == (tasks() == 3 ? 1 : kind == TRACE ? 4 : 2)) {
 			char file[512];
 			SDL_Surface *s = SDL_CreateRGBSurfaceWithFormat(0, width, height, 32, SDL_PIXELFORMAT_ARGB8888);
 
@@ -1740,7 +2319,11 @@ static void play_mission(enum kind kind, bool with_mistake, const char *shots)
 				click_at(colour_place(0));
 			for (int i = 0; kind == PAINT && i < task.puzzle->n / 2; i++)
 				click_point(puzzle_point(i));
+			for (int i = 0; kind == PAIRS && i < 3; i++)
+				task.card[i].open = true;
 			draw_all();
+			for (int i = 0; kind == PAIRS && i < 3; i++)
+				task.card[i].open = false;
 			snprintf(file, sizeof(file), "%s/%s.bmp", shots, kind_name[kind]);
 			SDL_RenderReadPixels(ren, NULL, s->format->format, s->pixels, s->pitch);
 			CHECK(SDL_SaveBMP(s, file) == 0);
@@ -1752,6 +2335,10 @@ static void play_mission(enum kind kind, bool with_mistake, const char *shots)
 		}
 		if (task.puzzle) {
 			play_puzzle(with_mistake);
+		} else if (kind == PAIRS) {
+			play_pairs(with_mistake);
+		} else if (kind == MAZE) {
+			play_maze();
 		} else if (kind == ORDER) {
 			for (int i = with_mistake ? 1 : 0, nr = i; i >= 0; i--, nr = 0)
 				for (int c = 0; c < task.ncards; c++)
@@ -1769,7 +2356,7 @@ static void play_mission(enum kind kind, bool with_mistake, const char *shots)
 				mouse_x = p.x;
 				mouse_y = p.y;
 				moved();
-				CHECK(!solved && task.reached < 5);
+				CHECK(!solved && task.reached < 7);
 			}
 			for (int i = 0; i < PATH_POINTS; i++) {
 				p = path_point(i);
@@ -1794,8 +2381,8 @@ static void play_mission(enum kind kind, bool with_mistake, const char *shots)
 	CHECK(scene == DONE);
 	check_speech();
 	draw_all();
-	CHECK(points == before + (with_mistake && kind != TRACE ? 0 : tasks()));
-	want += with_mistake && kind != TRACE ? -1 : 1;
+	CHECK(points == before + (with_mistake && !always_right(kind) ? 0 : tasks()));
+	want += with_mistake && !always_right(kind) ? -1 : 1;
 	CHECK(levels[kind] == SDL_max(0, SDL_min(LEVELS - 1, want)));
 	wait_ms(2000);
 	click_at((SDL_Rect){0, 0, width, height});
@@ -1835,7 +2422,7 @@ static int self_test(const char *shots)
 		levels[k] = 0;
 	}
 	for (int n = 1; n <= 20; n++) {
-		char name[8];
+		char name[16];
 
 		snprintf(name, sizeof(name), "%d", n);
 		check_clip("num-%s", name);
@@ -1890,7 +2477,7 @@ int main(int argc, char **argv)
 	bool test = false, windowed = false;
 	const char *shots = NULL, *size = getenv("PRESCHOOL_SIZE");
 	const char *lang = getenv("LC_ALL");
-	char word[16];
+	char word[32];
 
 	if (!lang || !*lang)
 		lang = getenv("LANG");

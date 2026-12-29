@@ -12,6 +12,10 @@ name-order|Nach Größe ordnen.
 name-dots|Zahlen verbinden.
 name-paint|Malen nach Zahlen.
 name-trace|Spuren folgen.
+name-plus|Plus und minus.
+name-pairs|Wir suchen Paare.
+name-maze|Durch das Labyrinth.
+name-sudoku|Welches Bild fehlt?
 more|Schau genau hin. Auf welchem Bild sind mehr?
 less|Schau genau hin. Auf welchem Bild sind weniger?
 pattern|Wie geht die Reihe weiter? Was kommt auf den leeren Platz?
@@ -43,11 +47,23 @@ level-2|Stufe zwei.
 level-3|Stufe drei.
 level-4|Stufe vier.
 level-5|Stufe fünf.
+level-6|Stufe sechs.
+level-7|Stufe sieben.
 level-up|Toll! Beim nächsten Mal wird es ein bisschen schwerer.
 order|Ordne die Bilder. Klicke zuerst auf das kleinste, dann immer auf das nächstgrößere.
 order-down|Ordne die Bilder. Klicke zuerst auf das größte, dann immer auf das nächstkleinere.
 dots|Verbinde die Punkte. Klicke auf die Eins, dann auf die Zwei, und immer so weiter.
 paint|Male das Bild aus. Klicke auf eine Farbe, und dann auf die Felder mit ihrer Zahl.
+order-numbers|Ordne die Zahlen. Klicke zuerst auf die kleinste, dann immer auf die nächstgrößere.
+order-numbers-down|Ordne die Zahlen. Klicke zuerst auf die größte, dann immer auf die nächstkleinere.
+dots-back|Jetzt geht es rückwärts! Klicke auf die größte Zahl, dann immer auf die nächstkleinere.
+paint-sum|Male das Bild aus. Auf den Feldern stehen kleine Aufgaben. Das Ergebnis ist die Zahl der Farbe.
+syllable-same|Welches Wort hat genauso viele Silben?
+plus|Wie viele sind es zusammen?
+minus|Ein paar gehen weg. Wie viele bleiben übrig?
+pairs|Finde die Paare. Klicke auf zwei Karten. Wo sind die gleichen Bilder?
+maze|Der Hund sucht seinen Knochen. Führe ihn mit der Maus durch das Labyrinth.
+sudoku|In jeder Reihe und in jeder Spalte ist jedes Bild nur einmal. Welches Bild fehlt im gelben Feld?
 right-1|Super!
 right-2|Richtig! Das hast du toll gemacht.
 right-3|Klasse!

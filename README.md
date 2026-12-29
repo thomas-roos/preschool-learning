@@ -7,7 +7,7 @@ program with SDL2, without internet and without a 3D driver.
 
 | | |
 |---|---|
-| ![The menu: twelve dogs with their missions](docs/menu.png) | ![What rhymes with Brot?](docs/rhyme.png) |
+| ![The menu: sixteen dogs with their missions](docs/menu.png) | ![What rhymes with Brot?](docs/rhyme.png) |
 | ![Join the dots](docs/dots.png) | ![Paint by numbers](docs/paint.png) |
 
 ## Missions
@@ -29,12 +29,18 @@ All pictures, texts and tasks here are our own or free, nothing is copied from t
 | Laute / Sounds | finds the word that begins with the same sound |
 | Silben / Syllables | claps and counts the syllables |
 | Spuren / Trails | follows a line with the mouse, a first step to writing |
+| Plus und minus / Plus and minus | adds and takes away, first with pictures, then with numbers |
+| Paare / Pairs | remembers where the same pictures are, with up to 16 cards |
+| Labyrinth / Maze | leads the dog through a maze to the bone |
+| Welches Bild fehlt? / Which one is missing? | solves a small sudoku with pictures |
 
-A mission has five tasks, or three pictures to join or to paint. A task that is right at the
+A mission has five tasks, or three when they take longer (dots, painting, pairs, mazes). A task that is right at the
 first try earns a bone. After a mistake the child tries again, without a bone. The bones are counted in
 `~/.local/share/preschool/points`.
 
-Each mission has five levels, the stars in the menu show them. The level follows the child: with
+Each mission has seven levels, the stars in the menu show them. The last two change the task:
+other things are in between when counting, dots are joined backwards, the fields to paint have small
+sums, shadows are turned, the gap is in the middle of the pattern. The level follows the child: with
 at most one mistake the next mission is harder, with almost only mistakes it is easier. A click
 on the stars sets the level by hand.
 
@@ -83,10 +89,8 @@ to every new text: "Klatsche die Silben" sounded like "dieselben".
 - More missions:
   - Dice pictures: see at once how many, without counting
   - Take a number apart: 5 is 3 and 2
-  - Memory: find the pairs
   - Hear the single sounds of a word and put them together
   - Left and right, above and below
-  - A maze
 
 ## License
 

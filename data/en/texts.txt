@@ -11,6 +11,10 @@ name-syllable|Clap the words.
 name-order|Put them in order.
 name-dots|Join the dots.
 name-paint|Paint by numbers.
+name-plus|Plus and minus.
+name-pairs|Find the pairs.
+name-maze|Through the maze.
+name-sudoku|Which picture is missing?
 name-trace|Follow the trail.
 more|Look closely. Which picture shows more?
 less|Look closely. Which picture shows fewer?
@@ -43,11 +47,23 @@ level-2|Level two.
 level-3|Level three.
 level-4|Level four.
 level-5|Level five.
+level-6|Level six.
+level-7|Level seven.
 level-up|Great! Next time it gets a little harder.
 order|Put the pictures in order. Click on the smallest one first, then always on the next bigger one.
 order-down|Put the pictures in order. Click on the biggest one first, then always on the next smaller one.
 dots|Join the dots. Click on number one, then on number two, and so on.
 paint|Paint the picture. Click on a colour, and then on the fields with its number.
+order-numbers|Put the numbers in order. Click on the smallest one first, then always on the next bigger one.
+order-numbers-down|Put the numbers in order. Click on the biggest one first, then always on the next smaller one.
+dots-back|Now we go backwards! Click on the biggest number, then always on the next smaller one.
+paint-sum|Paint the picture. There are little sums on the fields. The answer is the number of the colour.
+syllable-same|Which word has just as many claps?
+plus|How many are there together?
+minus|Some go away. How many are left?
+pairs|Find the pairs. Click on two cards. Where are the same pictures?
+maze|The dog is looking for his bone. Lead him through the maze with the mouse.
+sudoku|In every row and in every column, each picture is there only once. Which picture is missing in the yellow field?
 right-1|Super!
 right-2|Right! You did that very well.
 right-3|Fantastic!
